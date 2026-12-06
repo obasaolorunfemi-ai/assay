@@ -77,6 +77,37 @@ export const ILL = {
     <g class="pop t48"><rect class="alert" x="21" y="129" width="90" height="36" rx="10"/><circle class="badbg" cx="108" cy="132" r="11"/>${T(108, 137, '✕', 'tx c badtx')}</g>
     ${T(254, 104, 'not supplied', 'tx s c badtx pop t38')}`),
 
+  provenance: svg('A link in a draft is looked for in the text the model was shown; the link that was never in it is flagged.', `
+    <rect class="pane" x="12" y="12" width="124" height="166" rx="9"/>${T(74, 30, 'The draft', 'tx s c')}
+    <rect class="chip" x="22" y="48" width="104" height="30" rx="8"/>${T(74, 68, 'worldbank.org', 'tx c b')}
+    <rect class="chip" x="22" y="108" width="104" height="30" rx="8"/>${T(74, 128, 'imf.org/…2024', 'tx c b')}
+    <rect class="pane2" x="184" y="12" width="124" height="166" rx="9"/>${T(246, 30, 'Shown to the model', 'tx s c')}
+    <rect class="chip" x="194" y="48" width="104" height="30" rx="8"/>${T(246, 68, 'worldbank.org', 'tx c b')}
+    <path class="draw t12 line" pathLength="1" d="M126 63 L194 63"/>
+    <g class="pop t40"><rect class="alert" x="19" y="105" width="110" height="36" rx="10"/><circle class="badbg" cx="126" cy="108" r="11"/>${T(126, 113, '✕', 'tx c badtx')}</g>
+    ${T(246, 128, 'never shown', 'tx s c badtx pop t44')}`),
+
+  sourcelist: svg('The model\'s own Sources list is thrown away and the real one is built from the claims the draft cites.', `
+    <rect class="pane" x="12" y="12" width="130" height="166" rx="9"/>${T(77, 30, 'Model\'s Sources', 'tx s c')}
+    <rect class="chip" x="22" y="48" width="110" height="30" rx="8"/>${T(77, 68, 'IMF, Informal…', 'tx c b')}
+    <rect class="chip" x="22" y="92" width="110" height="30" rx="8"/>${T(77, 112, 'World Bank, data', 'tx c b')}
+    <path class="draw t10 line" pathLength="1" d="M28 63 L126 63"/>
+    <path class="draw t18 line" pathLength="1" d="M28 107 L126 107"/>
+    <g class="pop t30"><rect class="alert" x="19" y="138" width="116" height="30" rx="10"/>${T(77, 158, 'thrown away', 'tx s c badtx')}</g>
+    <rect class="pane2" x="178" y="12" width="130" height="166" rx="9"/>${T(243, 30, 'Built from claims', 'tx s c')}
+    <rect class="chip" x="188" y="48" width="110" height="30" rx="8"/>${T(243, 68, 'World Bank, data', 'tx c b')}
+    ${stamp(46, 188, 100, 110, '✓ approved', true)}`),
+
+  attributions: svg('Lines that name a CV, a quote or a titled person are read against your material; a CV nobody wrote is flagged.', `
+    <rect class="pane" x="12" y="12" width="124" height="166" rx="9"/>${T(74, 30, 'The draft', 'tx s c')}
+    <rect class="chip" x="22" y="48" width="104" height="30" rx="8"/>${T(74, 68, 'Dr Obi’s CV', 'tx c b')}
+    <rect class="chip" x="22" y="108" width="104" height="30" rx="8"/>${T(74, 128, 'reserve desk', 'tx c b')}
+    <rect class="pane2" x="184" y="12" width="124" height="166" rx="9"/>${T(246, 30, 'Your material', 'tx s c')}
+    <rect class="chip" x="194" y="108" width="104" height="30" rx="8"/>${T(246, 128, 'reserve desk', 'tx c b')}
+    <path class="draw t12 line" pathLength="1" d="M126 123 L194 123"/>
+    <g class="pop t40"><rect class="alert" x="19" y="45" width="110" height="36" rx="10"/><circle class="badbg" cx="126" cy="48" r="11"/>${T(126, 53, '✕', 'tx c badtx')}</g>
+    ${T(246, 66, 'no CV, no Dr Obi', 'tx s c badtx pop t44')}`),
+
   own: svg('A citation is looked up in your own CV, profile and letters first, found there, and never sent to a public index.', `
     <rect class="pane" x="12" y="52" width="122" height="70" rx="9"/>
     ${T(24, 76, 'Okafor, 2019', 'tx b')}${T(24, 94, '“Mobile payments and', 'tx s')}${T(24, 106, 'informal merchants”', 'tx s')}

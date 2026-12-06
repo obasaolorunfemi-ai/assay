@@ -34,6 +34,9 @@ const CHECKS = [
   ['Names', 'the materials you supply: is every person, organisation, link and DOI in the draft one they mention?', false, './names'],
   ['Claims', 'the materials you supply: does the draft say something about the person (led, large, founded, a PhD, a tool) that they never say?', false, './claims'],
   ['References', 'the materials you supply: does the draft lean on a source (an author and year, "according to…", "studies show") that they never mention?', false, './references'],
+  ['Provenance', 'the text the model was shown: did every source link in the claims come from the research, or did the model write it from memory?', false, './provenance'],
+  ['Sourcelist', "the claims a draft cites: replace the model's own Sources list with the real one, and remove links nobody approved", false, './sourcelist'],
+  ['Attributions', 'the approved material: does every line that names a CV, study, quote, "according to…" or titled person have a claim behind it?', false, './attributions'],
   ['Own materials', "the person's own CV, profile and letters, as a place a citation can be found: no request is made", false, './own'],
   ['Draft', 'all of the above and figures, in one call, for a draft held to every one of them', false, './draft'],
   ['Gate', 'a policy about sources: is each claim sourced well enough to be stated?', false, './gate'],
@@ -45,11 +48,12 @@ const CHECKS = [
   ['Legal', 'CourtListener, US court decisions: is the case citation real, and is it that case? (server-side only)', true, './legal'],
 ];
 for (const [name, , , sub] of CHECKS) assert.ok(pkg.exports[sub], `${name}: package.json has no export "${sub}"`);
-const COUNT_WORD = ({ 10: 'Ten', 11: 'Eleven', 12: 'Twelve', 13: 'Thirteen', 14: 'Fourteen', 15: 'Fifteen', 16: 'Sixteen' })[CHECKS.length] ?? String(CHECKS.length);
+const COUNT_WORD = ({ 10: 'Ten', 11: 'Eleven', 12: 'Twelve', 13: 'Thirteen', 14: 'Fourteen', 15: 'Fifteen', 16: 'Sixteen', 17: 'Seventeen', 18: 'Eighteen', 19: 'Nineteen', 20: 'Twenty' })[CHECKS.length] ?? String(CHECKS.length);
 const importPath = (sub) => (sub === '.' ? pkg.name : `${pkg.name}/${sub.slice(2)}`);
 
 /* ---------- real output: each example runs the library and asserts what it expects, so a wrong claim fails the build ---------- */
 const N = await lib('names.js'), CL = await lib('claims.js'), R = await lib('references.js');
+const PV = await lib('provenance.js'), SL = await lib('sourcelist.js'), AT = await lib('attributions.js');
 const Q = await lib('quotes.js'), F = await lib('figures.js'), G = await lib('gate.js'), GR = await lib('grounding.js');
 const V = await lib('values.js'), L = await lib('liveness.js'), A = await lib('index.js');
 
@@ -81,6 +85,27 @@ const materialsR = 'We built a payments app for informal traders.';
 const refsRep = R.checkReferences(draftR, [materialsR]);
 const refsBad = refsRep.verdicts.filter((v) => !v.supported);
 assert.equal(refsBad.length, 2);
+
+const findingsP = 'Remittances to Nigeria reached $19.5 billion in 2023. Source: https://data.worldbank.org/indicator/BX.TRF.PWKR.CD.DT';
+const claimsP = [
+  { text: 'Remittances to Nigeria reached $19.5 billion in 2023.', sources: [{ url: 'https://data.worldbank.org/indicator/BX.TRF.PWKR.CD.DT' }] },
+  { text: 'Informal channels carry half of all flows.', sources: [{ url: 'https://www.imf.org/en/Publications/informal-flows-2024' }] },
+];
+const prov = PV.enforceProvenance(claimsP, findingsP);
+assert.equal(prov.kept.length, 1);
+assert.equal(prov.dropped.length, 1);
+
+const draftS = 'Remittances reached $19.5 billion ([World Bank](https://data.worldbank.org/indicator/BX.TRF.PWKR.CD.DT)). Informal channels carry half of all flows ([IMF report](https://www.imf.org/en/Publications/informal-flows-2024)).\n\n## Sources\n1. IMF, Informal flows (2024)\n2. World Bank, Remittance data';
+const split = SL.splitSourceSection(draftS);
+assert.equal(split.hadSection, true);
+const stripped = SL.stripUnapprovedLinks(split.body, SL.approvedUrls(prov.kept, findingsP), []);
+assert.equal(stripped.removed.length, 1);
+assert.ok(!stripped.body.includes('imf.org') && stripped.body.includes('IMF report'), 'the link goes, its words stay');
+
+const draftA = 'According to Dr Obi’s CV, she ran the reserve desk at the central bank.';
+const attr = AT.checkAttributions(draftA, { corpus: 'The reserve desk is run from Abuja.' });
+assert.equal(attr.ok, false);
+assert.ok(attr.violations.some((v) => v.code === 'personal-record'));
 
 const gate = G.createGate({ rules: [G.rules.estimatesCausalLegalNeedSpecialist] });
 const gateRep = gate.check([{ text: 'Delays cost traders an estimated $400m.', category: 'loss-estimate', sources: [{ url: 'https://reuters.com/x', date: '2026-01-01' }] }]);
@@ -135,6 +160,24 @@ const EXAMPLES = [
     what: 'Models cite without being asked, in forms the bracketed citation check never reads. This finds them and asks whether your materials mention each.',
     code: `const draft = "${draftR}";\nconst materials = "${materialsR}";\ncheckReferences(draft, [materials]);`,
     out: { cls: 'bad', head: refsRep.summary.text, text: refsBad.map((v) => `${v.source}: ${v.message}`).join(' ') },
+  },
+  {
+    name: 'Provenance', against: 'the text the model was shown', sub: './provenance', net: false,
+    what: 'A link the model wrote from memory can sit on a real site and still answer 200. This asks whether the research it was shown ever contained the link.',
+    code: `const findings = "${findingsP}";\nenforceProvenance(claims, findings);   // each claim carries the link it cites`,
+    out: { cls: 'bad', head: `${prov.dropped.length} of ${claimsP.length} claims dropped`, text: prov.dropped[0].reason },
+  },
+  {
+    name: 'Sourcelist', against: 'the claims a draft cites', sub: './sourcelist', net: false,
+    what: 'Nothing downstream reads the Sources list a model adds at the end. This throws it away, and takes out links nobody approved while keeping their words.',
+    code: `const { body } = splitSourceSection(draft);\nstripUnapprovedLinks(body, approvedUrls(kept, findings), []);`,
+    out: { cls: 'bad', head: 'The link goes, its words stay', text: stripped.body.split('. ').pop() },
+  },
+  {
+    name: 'Attributions', against: 'the approved material', sub: './attributions', net: false,
+    what: 'A sentence with no number in it has nothing for a figures check to read. This reads every line that names a CV, a study, a quote or a titled person.',
+    code: `const draft = "${draftA}";\ncheckAttributions(draft, { corpus: "The reserve desk is run from Abuja." });`,
+    out: { cls: 'bad', head: attr.summary.text.split(' — ')[0].replace(/✕\s?/, ''), text: attr.violations.find((v) => v.code === 'personal-record').reason },
   },
   {
     name: 'Gate', against: 'a policy about sources', sub: './gate', net: false,
@@ -301,7 +344,7 @@ const SEO = {
   '/try/': { title: 'Try the checks in your browser · Assay', desc: 'Check a quote against its source, a draft’s numbers against your materials, or tagged lines against approved facts. Nothing leaves your browser.', crumb: 'Try it', type: 'WebPage' },
   '/start/': { title: 'Get started with Assay: install and run a check', desc: 'Install @extrafemi-ai/assay and run the check that fits: citations, quotes, figures, sourcing or grounding. Short recipes for each, in TypeScript.', crumb: 'Get started', type: 'TechArticle' },
   '/evidence/': { title: 'What counts as evidence: Assay’s sources and rules', desc: 'Exactly what Assay counts as evidence, why, and which sources it uses for each check, with every source’s self-test and limits, and how to add your own.', crumb: 'Evidence', type: 'TechArticle' },
-  '/checks/': { title: 'Assay reference: every check, option and message', desc: 'Reference for all fifteen Assay checks, with options, statuses and messages: citations, quotes, figures, names, claims, references, draft, values and more.', crumb: 'Reference', type: 'TechArticle' },
+  '/checks/': { title: 'Assay reference: every check, option and message', desc: 'Reference for all eighteen Assay checks, with options, statuses and messages: citations, quotes, figures, names, claims, sources, draft and more.', crumb: 'Reference', type: 'TechArticle' },
   '/paper/': { title: 'Technical paper: checking AI-written text against evidence', desc: 'Technical report by Obasa Olorunfemi and Precious Olusegun (Extrafemi Research): design, self-healing, security, evaluation and limits of Assay.', crumb: 'Paper', type: 'ScholarlyArticle' },
   '/self-healing/': { title: 'How Assay keeps checking when its sources fail', desc: 'How Assay’s citation and value checks survive throttled, changed or unavailable sources without accusing real work: breakers, self-tests and stale answers.', crumb: 'Self-healing', type: 'TechArticle' },
   '/limits/': { title: 'What Assay cannot do: limits and privacy · Assay', desc: 'Where Assay falls short: it shows a source exists, not that it says what a sentence claims. Coverage gaps, what it sends, and what it never sees.', crumb: 'Limits', type: 'TechArticle' },
@@ -380,6 +423,8 @@ const outputBlock = (o) => `<div class="out ${o.cls}"><strong>${esc(o.head)}</st
 
 const story = (e, title, said) => `<article class="card" id="ex-${slug(e.name)}"><h3>${title}</h3><p class="what">${said}</p><div class="out ${e.out.cls}"><strong>Assay says</strong><p>${esc(e.out.text.replace(/^[a-z]+(-[a-z]+)+: /, '').replace(/^[a-z]/, (c) => c.toUpperCase()))}</p></div><details><summary>Show the code</summary><pre><code>${esc(e.code)}</code></pre><p class="imp">${esc(`import … from '${importPath(e.sub)}'`)}</p></details></article>`;
 const ex = (n) => EXAMPLES.find((e) => e.name === n);
+const REAL_RUNS = ['Quotes', 'Figures', 'Names', 'Claims', 'References', 'Provenance', 'Sourcelist', 'Attributions', 'Grounding', 'Values'].filter((n) => ex(n)).length;
+const REAL_RUNS_WORD = ({ 7: 'seven', 8: 'eight', 9: 'nine', 10: 'ten', 11: 'eleven', 12: 'twelve' })[REAL_RUNS] ?? String(REAL_RUNS);
 const CHECK_CARDS = [
   ['citations', 'Citations', 'Is this paper real?', 'Assay looks each citation up in public records of papers and books, and says found, look again, or not found. It also checks that the link points to that paper.', 'Looks it up online'],
   ['quotes', 'Quotes', 'Is this quote really in the source?', 'It searches your source text for the exact sentence. It forgives curly quotes, dashes and capital letters, never different words.', 'Stays on your device'],
@@ -387,6 +432,9 @@ const CHECK_CARDS = [
   ['names', 'Names', 'Did it invent a partner or an employer?', 'It reads every name and acronym in the draft and checks that each word of it is in your own materials. It also checks links, DOIs and email addresses.', 'Stays on your device'],
   ['claims', 'Claims', 'Does it claim more than you said?', '“Led a large team” has no number and no name. Assay checks that your materials use a word like “led”, and the word “large”, and says which they never do.', 'Stays on your device'],
   ['references', 'References', 'Did it lean on a source you never gave?', 'It reads author-and-year citations, numbered references, “according to…” and “studies show”, and checks each against your materials. A source nobody supplied is one to check or cut.', 'Stays on your device'],
+  ['provenance', 'Provenance', 'Did that link come from the research?', 'A link on a real site can answer 200 even if the model wrote it from memory. Assay checks that every source link was in the text the model was shown, and drops a claim left with no source.', 'Stays on your device'],
+  ['sourcelist', 'Sourcelist', 'Who wrote the Sources list?', 'It takes away the list the model wrote and builds the real one from the claims the draft cites. A link nobody approved is removed, and the words that carried it stay.', 'Stays on your device'],
+  ['attributions', 'Attributions', 'Did it cite a CV nobody wrote?', 'It reads every line, headings and bullets included, that names a CV, a study, a quote, “according to…” or a titled person, and checks each is in your approved material.', 'Stays on your device'],
   ['own', 'Own materials', 'Is this one of my own papers?', 'Put your CV, profile and letters ahead of the public indexes, and a citation they list is confirmed from them. No request is made, and your own work is never sent out to be checked.', 'Stays on your device'],
   ['draft', 'Draft', 'All of the above, at once.', 'One call holds a draft to figures, names, references and claims, and lists everything your materials do not back. A citation that trips several checks is reported once.', 'Stays on your device'],
   ['gate', 'Gate', 'Is this claim sourced well enough to say?', 'Sources are ranked from your own data down to news aggregators. Some claims, like a loss estimate, need a specialist source. With only press coverage behind it, the gate drops the claim.', 'Stays on your device'],
@@ -418,7 +466,7 @@ ${CHECK_CARDS.map(([key, name, q, text, net]) => `<article class="check" id="che
 </div></section>
 <section class="band"><div class="col">
 <h2>Where AI goes wrong</h2>
-<p class="sub">The last seven are real runs: Assay checked the text described, when this page was built. Open “Show the code” to see the call.</p>
+<p class="sub">The last ${REAL_RUNS_WORD} are real runs: Assay checked the text described, when this page was built. Open “Show the code” to see the call.</p>
 <div class="cards">
 <article class="card"><h3>A paper that does not exist</h3><p class="what">Asked for sources, AI models write convincing ones: a real author with a title they never wrote, or a link that goes to a different paper. In a test of free models, some citations were invented outright.</p><div class="out plain"><strong>What Assay does</strong><p>It looks each citation up in public records of papers and books, and says found, look again, or not found. If a record service is down, it says it could not look. It never calls that “not found”.</p></div></article>
 ${story(ex('Quotes'), 'A quote nobody wrote', `You asked for an exact quote from a job posting. The AI wrote “Relocation is available for all staff.” The posting says relocation is for senior staff only.`)}
@@ -426,6 +474,9 @@ ${story(ex('Figures'), 'A number from nowhere', `Your draft says “5,000 benefi
 ${story(ex('Names'), 'An employer nobody had', `You gave the AI a CV. Its draft says you worked with the Greenfield Foundation and learned to scale at Acme Capital. Neither name is anywhere in the CV, and neither has a number, so a figures check passes them.`)}
 ${story(ex('Claims'), 'A bigger claim than you made', `Your CV says you managed a team of five. The draft says you led a large team. “Led” is backed by “managed”, and “large” is a word your CV never uses.`)}
 ${story(ex('References'), 'A study from nowhere', `The draft cites “Smith and Jones (2020)” and says “research shows” your point. Your materials name no such study, and nothing is in the bracketed form the citations check reads.`)}
+${story(ex('Provenance'), 'A link nobody gave', `The research the AI was shown had one source: a World Bank page. Its claim about informal channels cites an IMF report, at an address that was never in the research. The claim is dropped.`)}
+${story(ex('Sourcelist'), 'A Sources list the model wrote', `The draft ends with a Sources list the model wrote, and one of its links was never approved. Assay discards the list and removes the link, and “IMF report” stays as plain words.`)}
+${story(ex('Attributions'), 'A CV nobody wrote', `The draft says “According to Dr Obi’s CV, she ran the reserve desk.” Your material never mentions Dr Obi or a CV, and the sentence has no number, so a figures check passes it.`)}
 ${story(ex('Grounding'), 'A number tied to the wrong fact', `The AI says the rate moved to ₦425 and tags the line as coming from a fact that says ₦645.19.`)}
 ${story(ex('Values'), 'The right source, the wrong year', `A draft says Nigerian remittances reached $25 billion in 2023. The World Bank figure for that year is about $19.5 billion.`)}
 </div>
@@ -479,8 +530,16 @@ startSharing(tally);                    // sends the numbers, never text, every 
 </main>`;
 
 const checksOverview = readme.split('\n## ')[0];
+// provenance, sourcelist and attributions share one README section ("Draft sources"): each reference entry gets its own part of it.
+const draftSources = section(readme, 'Draft sources').split('\n');
+const firstBullet = draftSources.findIndex((l) => l.startsWith('- **'));
+const endBullets = draftSources.findIndex((l, i) => i > firstBullet && !l.trim());
+const sourcesIntro = draftSources.slice(0, firstBullet).join('\n').trim();
+const sourcesBullets = Object.fromEntries(draftSources.slice(firstBullet, endBullets).join('\n').split(/\n(?=- \*\*)/).map((b) => [b.match(/^- \*\*(\w+)\*\*/)[1], b]));
+const sourcesOutro = draftSources.slice(endBullets).join('\n').trim();
+const SOURCE_PARTS = { Provenance: () => `${sourcesIntro}\n\n${sourcesBullets.provenance}`, Sourcelist: () => sourcesBullets.sourcelist, Attributions: () => `${sourcesBullets.attributions}\n\n${sourcesOutro}` };
 const checkSections = CHECKS.map(([n]) => {
-  let body = section(readme, n);
+  let body = SOURCE_PARTS[n] ? SOURCE_PARTS[n]() : section(readme, n);
   if (n === 'Citations') body += '\n\n### Use\n' + dropSub(section(readme, 'Use'), 'Self-healing');
   return `<h2 id="${slug(n)}">${n}</h2>\n${md(body, { minLevel: 2 })}`;
 }).join('\n');

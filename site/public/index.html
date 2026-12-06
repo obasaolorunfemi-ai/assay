@@ -37,7 +37,7 @@
 <p class="tag">The checks that use your own text run in your browser and send nothing anywhere.</p>
 </section>
 <section class="band" id="checks"><div class="col">
-<div class="sec-head"><div><h2>Fifteen checks, each for one job</h2>
+<div class="sec-head"><div><h2>Eighteen checks, each for one job</h2>
 <p class="sub">They answer different questions, so each is its own check with its own import. Use the one that fits; they are not meant to run all at once. Each picture loops to show what the check does.</p></div>
 <button type="button" class="pill" id="motion" aria-pressed="false">Pause animations</button></div>
 <div class="checks">
@@ -105,6 +105,34 @@
     <g class="pop t34"><rect class="alert" x="21" y="83" width="90" height="36" rx="10"/><circle class="badbg" cx="108" cy="86" r="11"/><text class="tx c badtx" x="108" y="91">✕</text></g>
     <g class="pop t48"><rect class="alert" x="21" y="129" width="90" height="36" rx="10"/><circle class="badbg" cx="108" cy="132" r="11"/><text class="tx c badtx" x="108" y="137">✕</text></g>
     <text class="tx s c badtx pop t38" x="254" y="104">not supplied</text></g></svg></div><div class="words"><span class="name">References</span><h3>Did it lean on a source you never gave?</h3><p>It reads author-and-year citations, numbered references, “according to…” and “studies show”, and checks each against your materials. A source nobody supplied is one to check or cut.</p><span class="where net">Stays on your device</span></div></article>
+<article class="check" id="check-provenance"><div class="stage"><svg class="ill" viewBox="0 0 320 190" role="img" aria-label="A link in a draft is looked for in the text the model was shown; the link that was never in it is flagged."><g aria-hidden="true">
+    <rect class="pane" x="12" y="12" width="124" height="166" rx="9"/><text class="tx s c" x="74" y="30">The draft</text>
+    <rect class="chip" x="22" y="48" width="104" height="30" rx="8"/><text class="tx c b" x="74" y="68">worldbank.org</text>
+    <rect class="chip" x="22" y="108" width="104" height="30" rx="8"/><text class="tx c b" x="74" y="128">imf.org/…2024</text>
+    <rect class="pane2" x="184" y="12" width="124" height="166" rx="9"/><text class="tx s c" x="246" y="30">Shown to the model</text>
+    <rect class="chip" x="194" y="48" width="104" height="30" rx="8"/><text class="tx c b" x="246" y="68">worldbank.org</text>
+    <path class="draw t12 line" pathLength="1" d="M126 63 L194 63"/>
+    <g class="pop t40"><rect class="alert" x="19" y="105" width="110" height="36" rx="10"/><circle class="badbg" cx="126" cy="108" r="11"/><text class="tx c badtx" x="126" y="113">✕</text></g>
+    <text class="tx s c badtx pop t44" x="246" y="128">never shown</text></g></svg></div><div class="words"><span class="name">Provenance</span><h3>Did that link come from the research?</h3><p>A link on a real site can answer 200 even if the model wrote it from memory. Assay checks that every source link was in the text the model was shown, and drops a claim left with no source.</p><span class="where net">Stays on your device</span></div></article>
+<article class="check" id="check-sourcelist"><div class="stage"><svg class="ill" viewBox="0 0 320 190" role="img" aria-label="The model&#39;s own Sources list is thrown away and the real one is built from the claims the draft cites."><g aria-hidden="true">
+    <rect class="pane" x="12" y="12" width="130" height="166" rx="9"/><text class="tx s c" x="77" y="30">Model&#39;s Sources</text>
+    <rect class="chip" x="22" y="48" width="110" height="30" rx="8"/><text class="tx c b" x="77" y="68">IMF, Informal…</text>
+    <rect class="chip" x="22" y="92" width="110" height="30" rx="8"/><text class="tx c b" x="77" y="112">World Bank, data</text>
+    <path class="draw t10 line" pathLength="1" d="M28 63 L126 63"/>
+    <path class="draw t18 line" pathLength="1" d="M28 107 L126 107"/>
+    <g class="pop t30"><rect class="alert" x="19" y="138" width="116" height="30" rx="10"/><text class="tx s c badtx" x="77" y="158">thrown away</text></g>
+    <rect class="pane2" x="178" y="12" width="130" height="166" rx="9"/><text class="tx s c" x="243" y="30">Built from claims</text>
+    <rect class="chip" x="188" y="48" width="110" height="30" rx="8"/><text class="tx c b" x="243" y="68">World Bank, data</text>
+    <g class="pop t46"><rect class="okbg" x="188" y="100" width="110" height="26" rx="13"/><text class="tx c oktx" x="243" y="117.5">✓ approved</text></g></g></svg></div><div class="words"><span class="name">Sourcelist</span><h3>Who wrote the Sources list?</h3><p>It takes away the list the model wrote and builds the real one from the claims the draft cites. A link nobody approved is removed, and the words that carried it stay.</p><span class="where net">Stays on your device</span></div></article>
+<article class="check" id="check-attributions"><div class="stage"><svg class="ill" viewBox="0 0 320 190" role="img" aria-label="Lines that name a CV, a quote or a titled person are read against your material; a CV nobody wrote is flagged."><g aria-hidden="true">
+    <rect class="pane" x="12" y="12" width="124" height="166" rx="9"/><text class="tx s c" x="74" y="30">The draft</text>
+    <rect class="chip" x="22" y="48" width="104" height="30" rx="8"/><text class="tx c b" x="74" y="68">Dr Obi’s CV</text>
+    <rect class="chip" x="22" y="108" width="104" height="30" rx="8"/><text class="tx c b" x="74" y="128">reserve desk</text>
+    <rect class="pane2" x="184" y="12" width="124" height="166" rx="9"/><text class="tx s c" x="246" y="30">Your material</text>
+    <rect class="chip" x="194" y="108" width="104" height="30" rx="8"/><text class="tx c b" x="246" y="128">reserve desk</text>
+    <path class="draw t12 line" pathLength="1" d="M126 123 L194 123"/>
+    <g class="pop t40"><rect class="alert" x="19" y="45" width="110" height="36" rx="10"/><circle class="badbg" cx="126" cy="48" r="11"/><text class="tx c badtx" x="126" y="53">✕</text></g>
+    <text class="tx s c badtx pop t44" x="246" y="66">no CV, no Dr Obi</text></g></svg></div><div class="words"><span class="name">Attributions</span><h3>Did it cite a CV nobody wrote?</h3><p>It reads every line, headings and bullets included, that names a CV, a study, a quote, “according to…” or a titled person, and checks each is in your approved material.</p><span class="where net">Stays on your device</span></div></article>
 <article class="check" id="check-own"><div class="stage"><svg class="ill" viewBox="0 0 320 190" role="img" aria-label="A citation is looked up in your own CV, profile and letters first, found there, and never sent to a public index."><g aria-hidden="true">
     <rect class="pane" x="12" y="52" width="122" height="70" rx="9"/>
     <text class="tx b" x="24" y="76">Okafor, 2019</text><text class="tx s" x="24" y="94">“Mobile payments and</text><text class="tx s" x="24" y="106">informal merchants”</text>
@@ -181,7 +209,7 @@
 </div></section>
 <section class="band"><div class="col">
 <h2>Where AI goes wrong</h2>
-<p class="sub">The last seven are real runs: Assay checked the text described, when this page was built. Open “Show the code” to see the call.</p>
+<p class="sub">The last ten are real runs: Assay checked the text described, when this page was built. Open “Show the code” to see the call.</p>
 <div class="cards">
 <article class="card"><h3>A paper that does not exist</h3><p class="what">Asked for sources, AI models write convincing ones: a real author with a title they never wrote, or a link that goes to a different paper. In a test of free models, some citations were invented outright.</p><div class="out plain"><strong>What Assay does</strong><p>It looks each citation up in public records of papers and books, and says found, look again, or not found. If a record service is down, it says it could not look. It never calls that “not found”.</p></div></article>
 <article class="card" id="ex-quotes"><h3>A quote nobody wrote</h3><p class="what">You asked for an exact quote from a job posting. The AI wrote “Relocation is available for all staff.” The posting says relocation is for senior staff only.</p><div class="out bad"><strong>Assay says</strong><p>The quote is not in the source text. It may be paraphrased or invented.</p></div><details><summary>Show the code</summary><pre><code>const posting = &quot;We offer visa sponsorship for this role. Relocation support is available for senior staff only.&quot;;
@@ -198,6 +226,12 @@ checkClaims(draft, [materials]);</code></pre><p class="imp">import … from '@ex
 <article class="card" id="ex-references"><h3>A study from nowhere</h3><p class="what">The draft cites “Smith and Jones (2020)” and says “research shows” your point. Your materials name no such study, and nothing is in the bracketed form the citations check reads.</p><div class="out bad"><strong>Assay says</strong><p>Smith and Jones, 2020: A citation your materials do not contain. If it is real, add it to your materials; if you cannot find it, cut it. research shows: Appeals to unnamed research or experts. Nothing in your materials says this; cut it or give the source.</p></div><details><summary>Show the code</summary><pre><code>const draft = &quot;As the Smith and Jones (2020) study shows, research shows that informal traders drive growth.&quot;;
 const materials = &quot;We built a payments app for informal traders.&quot;;
 checkReferences(draft, [materials]);</code></pre><p class="imp">import … from '@extrafemi-ai/assay/references'</p></details></article>
+<article class="card" id="ex-provenance"><h3>A link nobody gave</h3><p class="what">The research the AI was shown had one source: a World Bank page. Its claim about informal channels cites an IMF report, at an address that was never in the research. The claim is dropped.</p><div class="out bad"><strong>Assay says</strong><p>Source link wasn't in the research — possible invented source</p></div><details><summary>Show the code</summary><pre><code>const findings = &quot;Remittances to Nigeria reached $19.5 billion in 2023. Source: https://data.worldbank.org/indicator/BX.TRF.PWKR.CD.DT&quot;;
+enforceProvenance(claims, findings);   // each claim carries the link it cites</code></pre><p class="imp">import … from '@extrafemi-ai/assay/provenance'</p></details></article>
+<article class="card" id="ex-sourcelist"><h3>A Sources list the model wrote</h3><p class="what">The draft ends with a Sources list the model wrote, and one of its links was never approved. Assay discards the list and removes the link, and “IMF report” stays as plain words.</p><div class="out bad"><strong>Assay says</strong><p>Informal channels carry half of all flows (IMF report).</p></div><details><summary>Show the code</summary><pre><code>const { body } = splitSourceSection(draft);
+stripUnapprovedLinks(body, approvedUrls(kept, findings), []);</code></pre><p class="imp">import … from '@extrafemi-ai/assay/sourcelist'</p></details></article>
+<article class="card" id="ex-attributions"><h3>A CV nobody wrote</h3><p class="what">The draft says “According to Dr Obi’s CV, she ran the reserve desk.” Your material never mentions Dr Obi or a CV, and the sentence has no number, so a figures check passes it.</p><div class="out bad"><strong>Assay says</strong><p>Names a CV — a personal record or profile can only come from an approved source, and none says this</p></div><details><summary>Show the code</summary><pre><code>const draft = &quot;According to Dr Obi’s CV, she ran the reserve desk at the central bank.&quot;;
+checkAttributions(draft, { corpus: &quot;The reserve desk is run from Abuja.&quot; });</code></pre><p class="imp">import … from '@extrafemi-ai/assay/attributions'</p></details></article>
 <article class="card" id="ex-grounding"><h3>A number tied to the wrong fact</h3><p class="what">The AI says the rate moved to ₦425 and tags the line as coming from a fact that says ₦645.19.</p><div class="out bad"><strong>Assay says</strong><p>States a figure that doesn't match c1's stated figure: possible mis-citation</p></div><details><summary>Show the code</summary><pre><code>const claims = [{ ref: 1, text: 'The official rate averaged ₦645.19 in 2023.' }];
 checkGrounding('The rate moved to ₦425 in 2023 [[c1]].', claims);</code></pre><p class="imp">import … from '@extrafemi-ai/assay/grounding'</p></details></article>
 <article class="card" id="ex-values"><h3>The right source, the wrong year</h3><p class="what">A draft says Nigerian remittances reached $25 billion in 2023. The World Bank figure for that year is about $19.5 billion.</p><div class="out bad"><strong>Assay says</strong><p>The claim says 25,000,000,000; World Bank says 19,549,549,365 for 2023. That is outside tolerance.</p></div><details><summary>Show the code</summary><pre><code>reconcile(
