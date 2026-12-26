@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createValues, imf, matchIndicator, reconcile, seededSource, worldBank, worldBankUrlInfo, WORLD_BANK_INDICATORS, type Series, type ValueClaim, type ValueSource } from '../src/values.js';
+import { createValues, ilostat, whoGho, imf, matchIndicator, reconcile, seededSource, worldBank, worldBankUrlInfo, WORLD_BANK_INDICATORS, type Series, type ValueClaim, type ValueSource } from '../src/values.js';
 import { router, type Route } from './helpers.js';
 
 const claim = (o: Partial<ValueClaim> = {}): ValueClaim => ({ value: 19.5e9, unit: 'USD', period: 2023, geo: 'NGA', subject: 'remittances', ...o });
@@ -134,6 +134,35 @@ describe('the IMF', () => {
   it('a country the answer does not contain is "no data"', async () => {
     const n = net({ 'datamapper/api/v1/NGDPD': { status: 200, body: { values: { NGDPD: { GHA: { '2023': 76.4 } } } } } });
     expect((await createValues(fast(n, clock(), { sources: [imf] })).check(claim({ subject: 'gdp' }))).state).toBe('no-data');
+  });
+});
+
+describe('ILOSTAT and WHO', () => {
+  const answering = (body: string, status = 200) => { const calls: string[] = []; return { calls, fetch: (async (url: string) => { calls.push(String(url)); return new Response(body, { status }); }) as unknown as typeof fetch }; };
+  const verify = (src: ValueSource, n: { fetch: typeof fetch }, o: Partial<ValueClaim>) => createValues(fast(n, clock(), { sources: [src], selfTest: false })).check(claim({ period: 2024, ...o }));
+  const csv = 'ref_area,source,indicator,sex,classif1,time,obs_value,obs_status\nNGA,BA:8313,UNE_DEAP_SEX_AGE_RT,SEX_T,AGE_YTHADULT_YGE15,2024,3.454,B\nGHA,BA:1,UNE_DEAP_SEX_AGE_RT,SEX_T,AGE_YTHADULT_YGE15,2023,9.9,';
+  const rows = (list: Array<Record<string, unknown>>) => JSON.stringify({ value: list.map((r) => ({ SpatialDim: 'NGA', TimeDim: 2024, Dim1: null, Dim2: null, Dim3: null, ...r })) });
+
+  it('ILOSTAT reads the figure for the country asked, and picks the age group from the words', async () => {
+    const n = answering(csv);
+    expect(await verify(ilostat, n, { value: 3.5, unit: 'percent', subject: 'unemployment' })).toMatchObject({ state: 'verified', source: 'ILOSTAT', expected: 3.454 });
+    await verify(ilostat, n, { value: 5, unit: 'percent', subject: 'youth unemployment rate' });
+    expect(n.calls[0]).toContain('classif1=AGE_YTHADULT_YGE15');
+    expect(n.calls[1]).toContain('classif1=AGE_YTHADULT_Y15-24');
+  });
+  it('ILOSTAT: an empty table is "no data", a page that is not the table is an outage', async () => {
+    const about = { value: 3, unit: 'percent', subject: 'unemployment' };
+    expect((await verify(ilostat, answering('ref_area,time,obs_value\n'), about)).state).toBe('no-data');
+    expect((await verify(ilostat, answering('<html>error</html>'), about)).state).toBe('unavailable');
+  });
+  it('WHO takes the both-sexes row, keeping an indicator\'s own age group', async () => {
+    const n = answering(rows([{ Dim1: 'SEX_MLE', Dim2: 'AGEGROUP_MONTHS0-11', NumericValue: 76 }, { Dim1: 'SEX_BTSX', Dim2: 'AGEGROUP_MONTHS0-11', NumericValue: 63.5 }]));
+    expect(await verify(whoGho, n, { value: 63.5, unit: 'per 1000 live births', subject: 'infant mortality' })).toMatchObject({ state: 'verified', expected: 63.5 });
+  });
+  it('WHO: a claim in another unit is not a match, and a subject it does not cover is left to others', async () => {
+    const n = answering(rows([{ NumericValue: 55 }]));
+    expect((await verify(whoGho, n, { value: 55, unit: null, subject: 'measles' })).state).toBe('unit-mismatch');
+    expect((await verify(whoGho, n, { subject: 'remittances' })).state).toBe('no-source');
   });
 });
 

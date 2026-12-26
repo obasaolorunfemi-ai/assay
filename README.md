@@ -21,7 +21,7 @@ entry point, and you use only the ones your scenario needs.
 | **gate** | a policy about sources: is each claim sourced well enough to be stated? | **no** | `@extrafemi-ai/assay/gate` |
 | **grounding** | a list of approved claims: does every figure in a draft trace to one, and match it? | **no** | `@extrafemi-ai/assay/grounding` |
 | **links** | the live web: is the page there? (server-side only) | yes | `@extrafemi-ai/assay/links` |
-| **values** | a source's own data (World Bank, IMF, Eurostat, Our World in Data, any statistics service you add, or figures you seeded): does the number match, for that year? | yes | `@extrafemi-ai/assay/values` |
+| **values** | a source's own data (World Bank, IMF, Eurostat, Our World in Data, ILOSTAT, WHO, any statistics service you add, or figures you seeded): does the number match, for that year? | yes | `@extrafemi-ai/assay/values` |
 | **support** | a source text you supply: does it actually *back* this sentence? (you supply the model that judges; Assay verifies its evidence) | **no** (your judge may) | `@extrafemi-ai/assay/support` |
 | **retractions** | Crossref's notices, including Retraction Watch: has this paper been retracted? | yes | `@extrafemi-ai/assay/retractions` |
 | **legal** | CourtListener's database of US court decisions: are these case citations real, and is that the case named? (server-side, needs a free token) | yes | `@extrafemi-ai/assay/legal` |
@@ -219,8 +219,8 @@ It is strict on purpose: the **unit must match** (a GBP claim against a USD seri
 disagreement), the **exact period must exist** (a close number for a different year never counts: `period-unmatched` is a downgrade, not a pass), and **a model
 cannot produce "verified"**. States: `verified`, `mismatch`, `unit-mismatch`, `period-unmatched`, `no-data`, `no-source`, `unavailable`, `not-checkable`.
 
-Sources: `worldBank` and `imf` (free, no key; the IMF covers World Economic Outlook headline indicators only), `eurostat` and `ourWorldInData` (opt in), `jsonValueSource(spec)` for any statistics service that answers JSON over https (a central bank's data portal, a statistics office, a regulator), and `seededSource(entries)` for figures a *person* read off a primary
-publication (a central bank's bulletin, a statistics office's release) where no interface exists. Every seeded figure is reported as verified, so none should go in from memory or from a model.
+Sources: `worldBank` and `imf` (free, no key; the IMF covers World Economic Outlook headline indicators only), `eurostat`, `ourWorldInData`, `ilostat` (labour figures from national surveys) and `whoGho` (health figures from the World Health Organization), all four opt in, `jsonValueSource(spec)` for any statistics service that answers JSON over https (a central bank's data portal, a statistics office, a regulator), and `seededSource(entries)` for figures a *person* read off a primary
+publication (a central bank's bulletin, a statistics office's release) where no interface exists. Sources are asked in the order you list them and the first with an answer wins, so put a specialist first: `[ilostat, whoGho, ...defaultValueSources]`. A rate's unit is its denominator (`'per 1000 live births'`, `'years'`), and the claim must use the same. Every seeded figure is reported as verified, so none should go in from memory or from a model.
 `reconcile(claim, series)` is the pure comparison, usable on its own. Add your own source with `{ name, fetch(claim, ctx) }`.
 
 `crossCheck` is an optional hook **you** supply (a model call, say; Assay makes none) for a claim no source covers. It can flag a mismatch (`cross-check-mismatch`).

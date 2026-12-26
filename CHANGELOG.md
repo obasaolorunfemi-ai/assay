@@ -4,6 +4,8 @@ Versions before 1.0 may change between minor releases; each change that could br
 
 ## Unreleased
 
+- **Two new value sources, opt in: `ilostat` and `whoGho`.** ILOSTAT gives national labour survey figures (unemployment, youth unemployment, informal employment, participation, employment-to-population). WHO's Global Health Observatory gives life expectancy, mortality, disease incidence, immunisation, health spending and doctors. `assay health` checks both.
+
 - **`imf` now reads IMF's SDMX 3.0 API (`api.imf.org`, no key) and falls back to DataMapper.** DataMapper refuses some hosts, GitHub's runners among them, and sends no CORS header, so it could not be used from a browser page. Figures are the same World Economic Outlook series.
 
 - **Fixed: `health()` no longer calls a source `degraded` when it simply did not answer.** A refusal (401, 403), a rate limit, a server error or a network failure is now `down`. `degraded` is kept for wrong answers: a failed self-test, a reply of the wrong shape or a missing address. `assay health` therefore no longer exits 1 for a refused source unless you pass `--strict`.
