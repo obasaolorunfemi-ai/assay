@@ -98,6 +98,10 @@
       "types": "./dist/legal.d.ts",
       "import": "./dist/legal.js"
     },
+    "./errorlog": {
+      "types": "./dist/errorlog.d.ts",
+      "import": "./dist/errorlog.js"
+    },
     "./tally": {
       "types": "./dist/tally.d.ts",
       "import": "./dist/tally.js"

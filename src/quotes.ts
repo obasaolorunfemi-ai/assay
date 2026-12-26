@@ -4,6 +4,7 @@
    It is lenient about typography only (whitespace, curly quotes, dashes, case) and never about words. A quote that is really
    there can still be out of context ("is available" cut from "is available only to staff"): that is for a person to judge. */
 import type { Bucket, Summary } from './types.js';
+import type { Tally } from './tally.js';
 import { summarizeBuckets } from './summary.js';
 import { trimBy, trimEndBy } from './strutil.js';
 
@@ -15,6 +16,8 @@ export interface QuoteOptions {
   minChars?: number;
   /** Require the quote to start and end at a word boundary, so "ship is available" does not match inside "sponsorship is available". Default true. */
   wholeWords?: boolean;
+  /** Count what this check catches in a `Tally` of your own. Nothing is sent anywhere. */
+  tally?: Tally;
 }
 
 export type QuoteStatus = 'found' | 'missing' | 'too-short' | 'empty';
@@ -44,6 +47,12 @@ const isWordChar = (c: string | undefined) => !!c && /[\p{L}\p{N}]/u.test(c);
 
 /** Checks one quote against one source text. */
 export function checkQuote(source: string, quote: string | null | undefined, opts: QuoteOptions = {}): QuoteVerdict {
+  const verdict = judgeQuote(source, quote, opts);
+  opts.tally?.add('quotes', { verdicts: [verdict] });
+  return verdict;
+}
+
+function judgeQuote(source: string, quote: string | null | undefined, opts: QuoteOptions = {}): QuoteVerdict {
   const min = opts.minChars ?? DEFAULT_MIN_QUOTE_CHARS;
   const raw = quote ?? '';
   if (!raw.trim()) return { quote: raw, status: 'empty', bucket: 'failed', message: 'No quote was given.' };
@@ -77,7 +86,9 @@ export interface QuoteReport {
 
 /** Checks many quotes, each against its own source text. */
 export function checkQuotes(items: QuoteItem[], opts: QuoteOptions = {}): QuoteReport {
-  const verdicts = items.map((it) => ({ ...checkQuote(it.source, it.quote, opts), ...(it.id !== undefined ? { id: it.id } : {}) }));
+  const verdicts = items.map((it) => ({ ...judgeQuote(it.source, it.quote, opts), ...(it.id !== undefined ? { id: it.id } : {}) }));
   const summary = summarizeBuckets(verdicts.map((v) => v.bucket), { label: 'Quotes', ok: 'found', check: 'to check', failed: 'not found', failedTail: ' — do not present them as evidence.' });
-  return { verdicts, summary, ok: summary.failed === 0 };
+  const report = { verdicts, summary, ok: summary.failed === 0 };
+  opts.tally?.add('quotes', report);
+  return report;
 }

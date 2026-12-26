@@ -2,6 +2,12 @@
 
 Versions before 1.0 may change between minor releases; each change that could break a caller is marked **breaking**.
 
+## Unreleased
+
+- **A tally now records what kind of error each caught item was, and on which day.** `byCheck.<check>.byKind` counts Assay's own words (`notfound`, `mismatch`, `missing`, `figure-mismatch`…) and `byDay` holds the same counts for each UTC date. Still numbers only; what `shareTally` sends is unchanged. Counts saved by earlier versions still `merge`.
+- **New, opt in: `@extrafemi-ai/assay/errorlog`.** `createErrorLog` keeps each caught item with its time, check, kind, message and text, and hands it to your own `onEntry`. Assay stores and sends nothing by itself.
+- **`checkQuote`, `checkQuotes`, `checkFigures`, `checkGrounding` and `createGate` now take a `tally`**, as the other checkers do. If you already call `tally.add` after them, do not also pass it.
+
 ## 0.8.0
 
 - **Two new value sources, opt in: `ilostat` and `whoGho`.** ILOSTAT gives national labour survey figures (unemployment, youth unemployment, informal employment, participation, employment-to-population). WHO's Global Health Observatory gives life expectancy, mortality, disease incidence, immunisation, health spending and doctors. `assay health` checks both.

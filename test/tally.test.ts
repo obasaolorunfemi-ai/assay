@@ -10,7 +10,8 @@ describe('tally', () => {
     t.add('grounding', checkGrounding('The rate moved to ₦425 [[c1]].', [{ ref: 1, text: 'The rate averaged ₦645.19.' }]));
     const s = t.snapshot();
     expect(s).toMatchObject({ checked: 3, ok: 1, failed: 2, check: 0, skipped: 0 });
-    expect(s.byCheck.quotes).toEqual({ checked: 2, ok: 1, check: 0, failed: 1, skipped: 0 });
+    expect(s.byCheck.quotes).toEqual({ checked: 2, ok: 1, check: 0, failed: 1, skipped: 0, byKind: { missing: 1 } });
+    expect(s.byCheck.grounding!.byKind).toEqual({ 'figure-mismatch': 1 });
     expect(s.byCheck.grounding).toMatchObject({ failed: 1 });
     expect(JSON.stringify(s)).not.toMatch(/Relocation|₦/);
   });

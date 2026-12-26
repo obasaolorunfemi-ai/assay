@@ -6,6 +6,7 @@
 import type { Summary } from './types.js';
 import { evalFormula, extractTypedNumbers, hasAnyNumber, looksLikeFormula, numbersOverlap } from './numbers.js';
 import { summarizeBuckets } from './summary.js';
+import type { Tally } from './tally.js';
 
 export interface TagFormat {
   /** What wraps a tag. Default `[[` and `]]`. */
@@ -59,6 +60,8 @@ export interface GroundingOptions {
   countUnits?: string[];
   /** Most lines read per draft. Default 5000. */
   maxLines?: number;
+  /** Count what this check catches in a `Tally` of your own. Nothing is sent anywhere. */
+  tally?: Tally;
 }
 
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -203,12 +206,14 @@ export function checkGrounding(draft: string, claims: GroundingClaim[], opts: Gr
   }
 
   const summary = summarizeBuckets(lineBuckets, { label: 'Lines', ok: 'grounded', check: 'to check', failed: 'not grounded', failedTail: ' — do not publish the flagged lines as they stand.' });
-  return {
+  const report: GroundingReport = {
     ok: violations.length === 0, violations, warnings, calcLines, verifyMarkers,
     refsUsed: [...refsUsed].sort((a, b) => a - b),
     coverage: { used: refsUsed.size, total: claimList.length + (opts.hasPlatformData ? 1 : 0) },
     summary,
   };
+  opts.tally?.add('grounding', report);
+  return report;
 }
 
 /** Removes the tags for the published text, tidying the spacing. `[verify: …]` markers stay (they are for the editor) unless `dropVerify` is set. */

@@ -28,7 +28,9 @@ export function checkFigures(draft, materials, opts = {}) {
         });
     }
     const summary = summarizeBuckets(verdicts.map((v) => v.bucket), { label: 'Figures', ok: 'supported', check: 'to check', failed: 'not in your materials', failedTail: ' — check them before using the text.' });
-    return { verdicts, summary, ok: summary.failed === 0 };
+    const report = { verdicts, summary, ok: summary.failed === 0 };
+    opts.tally?.add('figures', report);
+    return report;
 }
 /** The figures in `draft` whose value appears nowhere in `sources`: one per distinct value. */
 export function findUnsupportedFigures(draft, sources, opts = {}) {
