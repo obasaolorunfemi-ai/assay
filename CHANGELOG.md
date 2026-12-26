@@ -2,7 +2,7 @@
 
 Versions before 1.0 may change between minor releases; each change that could break a caller is marked **breaking**.
 
-## Unreleased
+## 0.8.0
 
 - **Two new value sources, opt in: `ilostat` and `whoGho`.** ILOSTAT gives national labour survey figures (unemployment, youth unemployment, informal employment, participation, employment-to-population). WHO's Global Health Observatory gives life expectancy, mortality, disease incidence, immunisation, health spending and doctors. `assay health` checks both.
 
