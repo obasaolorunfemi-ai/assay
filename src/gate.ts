@@ -5,6 +5,7 @@
    The policy is data you pass in. Assay ships a small neutral default and two example rules; your own tier list stays in your app. */
 import type { Bucket, Summary } from './types.js';
 import { summarizeBuckets } from './summary.js';
+import type { Tally } from './tally.js';
 
 /** 0 is your own first-party data, 1 an authority within its mandate, 2 a specialist, 3 the press, 4 an aggregator that is never cited. */
 export type Tier = number;
@@ -199,7 +200,10 @@ export interface Gate {
   check(claims: GateClaim[], opts?: { now?: Date }): GateReport;
 }
 
-export function createGate(policy: Partial<Policy> = {}): Gate {
+export function createGate(policy: Partial<Policy> = {}, options: {
+  /** Count what the gate catches in a `Tally` of your own. Nothing is sent anywhere. */
+  tally?: Tally;
+} = {}): Gate {
   const { policy: P, warnings } = normalizePolicy(policy);
   const inSet = (host: string, set: string[]) => { const s = new Set(set); return chain(host).some((h) => s.has(h)); };
 
@@ -264,10 +268,12 @@ export function createGate(policy: Partial<Policy> = {}): Gate {
       });
       const unlisted = [...new Set(verdicts.flatMap((v) => v.sources.filter((s) => !s.listed).map((s) => hostOf(s.url))).filter(Boolean))];
       const summary = summarizeBuckets(verdicts.map((v) => v.bucket), { label: 'Claims', ok: 'passed', check: 'held', failed: 'dropped', failedTail: ' — do not state the dropped ones as fact.' });
-      return {
+      const report: GateReport = {
         verdicts, passed: verdicts.filter((v) => v.outcome === 'pass'), dropped: verdicts.filter((v) => v.bucket === 'failed'), held: verdicts.filter((v) => v.outcome === 'hold' || v.outcome === 'error'),
         unlistedDomains: unlisted, summary, ok: summary.failed === 0,
       };
+      options.tally?.add('gate', report);
+      return report;
     },
   };
 }

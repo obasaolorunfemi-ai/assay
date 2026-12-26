@@ -109,7 +109,9 @@ export function createAssay(opts: AssayOptions = {}): Assay {
 
   const recheck = async (r: Report): Promise<Report> => {
     let budget = maxCitations;
-    return report(await Promise.all(r.verdicts.map((v) => (v.retryable && budget-- > 0 ? verifyCitation(v.citation, ctx) : Promise.resolve(v)))));
+    const out = report(await Promise.all(r.verdicts.map((v) => (v.retryable && budget-- > 0 ? verifyCitation(v.citation, ctx) : Promise.resolve(v)))));
+    opts.tally?.later?.('citations', { verdicts: out.verdicts.filter((v, i) => r.verdicts[i]!.retryable && !v.retryable) });
+    return out;
   };
 
   const repair = async (text: string, r: Report) => {

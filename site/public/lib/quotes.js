@@ -16,6 +16,11 @@ function canon(s) {
 const isWordChar = (c) => !!c && /[\p{L}\p{N}]/u.test(c);
 /** Checks one quote against one source text. */
 export function checkQuote(source, quote, opts = {}) {
+    const verdict = judgeQuote(source, quote, opts);
+    opts.tally?.add('quotes', { verdicts: [verdict] });
+    return verdict;
+}
+function judgeQuote(source, quote, opts = {}) {
     const min = opts.minChars ?? DEFAULT_MIN_QUOTE_CHARS;
     const raw = quote ?? '';
     if (!raw.trim())
@@ -42,7 +47,9 @@ export function verifyQuote(source, quote, opts = {}) {
 }
 /** Checks many quotes, each against its own source text. */
 export function checkQuotes(items, opts = {}) {
-    const verdicts = items.map((it) => ({ ...checkQuote(it.source, it.quote, opts), ...(it.id !== undefined ? { id: it.id } : {}) }));
+    const verdicts = items.map((it) => ({ ...judgeQuote(it.source, it.quote, opts), ...(it.id !== undefined ? { id: it.id } : {}) }));
     const summary = summarizeBuckets(verdicts.map((v) => v.bucket), { label: 'Quotes', ok: 'found', check: 'to check', failed: 'not found', failedTail: ' — do not present them as evidence.' });
-    return { verdicts, summary, ok: summary.failed === 0 };
+    const report = { verdicts, summary, ok: summary.failed === 0 };
+    opts.tally?.add('quotes', report);
+    return report;
 }

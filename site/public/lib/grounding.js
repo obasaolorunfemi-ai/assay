@@ -159,12 +159,14 @@ export function checkGrounding(draft, claims, opts = {}) {
         lineBuckets.push(violations.length > before ? 'failed' : 'ok');
     }
     const summary = summarizeBuckets(lineBuckets, { label: 'Lines', ok: 'grounded', check: 'to check', failed: 'not grounded', failedTail: ' — do not publish the flagged lines as they stand.' });
-    return {
+    const report = {
         ok: violations.length === 0, violations, warnings, calcLines, verifyMarkers,
         refsUsed: [...refsUsed].sort((a, b) => a - b),
         coverage: { used: refsUsed.size, total: claimList.length + (opts.hasPlatformData ? 1 : 0) },
         summary,
     };
+    opts.tally?.add('grounding', report);
+    return report;
 }
 /** Removes the tags for the published text, tidying the spacing. `[verify: …]` markers stay (they are for the editor) unless `dropVerify` is set. */
 export function stripTags(markdown, opts = {}) {

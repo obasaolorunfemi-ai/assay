@@ -5,6 +5,7 @@
 import type { Bucket, Summary } from './types.js';
 import { extractFigures, type ExtractOptions, type Figure } from './numbers.js';
 import { summarizeBuckets } from './summary.js';
+import type { Tally } from './tally.js';
 
 export { extractFigures, extractYears, evalFormula, looksLikeFormula, extractTypedNumbers, extractPlainNumbers, extractScaledNumbers, extractPercents, hasAnyNumber, numbersOverlap } from './numbers.js';
 export type { ExtractOptions, Figure, TypedNumbers } from './numbers.js';
@@ -14,6 +15,8 @@ export interface FigureOptions extends ExtractOptions {
   kinds?: boolean;
   /** How far apart two values may be and still count as the same, as a share of the value (0.05 is within 5%). Default 0: exact. */
   tolerance?: number;
+  /** Count what this check catches in a `Tally` of your own. Nothing is sent anywhere. */
+  tally?: Tally;
 }
 
 export interface FigureVerdict {
@@ -60,7 +63,9 @@ export function checkFigures(draft: string, materials: string | string[], opts: 
     });
   }
   const summary = summarizeBuckets(verdicts.map((v) => v.bucket), { label: 'Figures', ok: 'supported', check: 'to check', failed: 'not in your materials', failedTail: ' — check them before using the text.' });
-  return { verdicts, summary, ok: summary.failed === 0 };
+  const report = { verdicts, summary, ok: summary.failed === 0 };
+  opts.tally?.add('figures', report);
+  return report;
 }
 
 /** The figures in `draft` whose value appears nowhere in `sources`: one per distinct value. */

@@ -483,7 +483,7 @@ It needs a free CourtListener token, and sends the text to courtlistener.com: ne
 
 ## Tally
 
-Assay itself counts nothing and sends nothing: a library that promises "no logging, no telemetry" cannot also keep a running score. If *you* want a counter for your own app ("12 invented citations blocked this month"), `@extrafemi-ai/assay/tally` is the piece. You feed it the reports your code already has; it keeps only numbers, never the text, the citations or the quotes; and you decide where the numbers go.
+Assay itself counts nothing and sends nothing: a library that promises "no logging, no telemetry" cannot also keep a running score. If *you* want a counter for your own app ("12 invented citations blocked this month"), `@extrafemi-ai/assay/tally` is the piece. You feed it the reports your code already has; it keeps only numbers and Assay's own words for what happened, never the text, the citations or the quotes; and you decide where they go.
 
 ```ts
 import { createTally } from '@extrafemi-ai/assay/tally';
@@ -491,8 +491,34 @@ import { createTally } from '@extrafemi-ai/assay/tally';
 const tally = createTally();
 tally.add('citations', await assay.check(text));      // any Assay report
 tally.add('quotes', checkQuotes(items));
-tally.snapshot();   // { checked: 14, ok: 11, check: 1, failed: 2, skipped: 0, byCheck: { citations: {…}, quotes: {…} } }
+tally.snapshot();   // { checked: 14, ok: 11, check: 1, failed: 2, skipped: 0, byCheck: { citations: {…}, quotes: {…} }, byDay: {…} }
 ```
+
+**What kind, and when.** Each check in `byCheck` has a `byKind` count of what it caught (`failed` and `check` items), in the same words the report uses:
+
+```ts
+tally.snapshot().byCheck.citations.byKind;   // { notfound: 9, mismatch: 4, badlink: 2, unavailable: 1 }
+tally.snapshot().byDay['2026-12-26'];        // that day's counts (UTC), with its own byCheck and byKind
+```
+
+Instead of calling `add` yourself, you can pass the tally to a checker (`createAssay({ tally })`, `createValues`, `createLinkChecker`, `createSupport`, `createRetractions`, `createLegal`), to `checkQuotes`, `checkQuote`, `checkFigures` or `checkGrounding` as `{ tally }` in their options, or to the gate as `createGate(policy, { tally })`. Do one or the other, or an item is counted twice.
+
+### Keeping each error (optional)
+
+A tally says how many and what kind. To keep **which**, give it an error log:
+
+```ts
+import { createErrorLog } from '@extrafemi-ai/assay/errorlog';
+
+const errors = createErrorLog({ onEntry: (e) => db.insert(e) });   // your own store
+const assay = createAssay({ tally: createTally({ log: errors }) });
+
+errors.entries({ kind: 'notfound' });
+// [{ at: '2026-12-26T09:14:02.000Z', check: 'citations', kind: 'notfound', bucket: 'failed', message: '…', text: '[…]' }]
+await errors.flush();   // before your process or request ends, if onEntry is async
+```
+
+An entry holds **text** (the citation, quote, figure or claim), so look after it as you would the drafts themselves. Assay writes nothing to disk and sends the log nowhere: it holds up to 1,000 entries in memory (`max`), keeps 500 characters of each (`maxChars`), and hands each one to your `onEntry`. A store that fails does not break the check (`onEntryError` tells you). `bucket: 'check'` includes what could not be checked (`unavailable`, `limit`), so filter on `'failed'` for errors alone. When a `recheck` settles one of those, the result is logged, and not counted a second time.
 
 ### Sharing your counts with the public counter (optional)
 
@@ -508,7 +534,7 @@ const assay = createAssay({ tally });   // also createValues, createRetractions,
 startSharing(tally);                    // every ten minutes; call `.flush()` before your process exits
 ```
 
-What goes out is `{ "v": 1, "counts": { "citations": { "checked": 12, "ok": 10, "check": 1, "failed": 1 } } }`: for each check, how many items were checked and how many came back ok, to check or failed. No text, citations, quotes, names or identifiers. The counter (`worker/` in this repository) keeps running totals only; it does not store addresses (it hashes the sender with the day's date, in memory, only to limit what one sender can add in a day), and it is **self-reported and not verified**. A failed report is never fatal and is added to the next one. The plain functions (`checkQuotes`, `checkFigures`, `checkGrounding`, the gate) have no instance to hook, so call `tally.add('quotes', report)` after them.
+What goes out is `{ "v": 1, "counts": { "citations": { "checked": 12, "ok": 10, "check": 1, "failed": 1 } } }`: for each check, how many items were checked and how many came back ok, to check or failed. No text, citations, quotes, names or identifiers; kinds and days are not sent either. The counter (`worker/` in this repository) keeps running totals only; it does not store addresses (it hashes the sender with the day's date, in memory, only to limit what one sender can add in a day), and it is **self-reported and not verified**. A failed report is never fatal and is added to the next one.
 
 `merge()` adds counts you kept elsewhere (another process, an earlier day), so you can store the snapshot in your own database and show it on your own page.
 
@@ -582,7 +608,7 @@ of this repository. Say what you found, how to reproduce it, and which version. 
 - **Small.** Read it before you depend on it.
 - **Pinned build.** Third-party GitHub Actions are pinned to a commit; Dependabot proposes updates.
 - **Your keys stay yours.** An OpenAlex key is sent to OpenAlex only. Your `mailto` is sent to CrossRef and OpenAlex only.
-- **No logging, no telemetry.** Citations, the text around them and results are never stored or sent anywhere but the sources named in the README. The default cache is in memory. The one exception is opt-in: `shareTally` / `startSharing` (`@extrafemi-ai/assay/share`) send a handful of counts to the public counter, but only if your code calls them. They send numbers per check, never text, and nothing in Assay calls them for you.
+- **No logging, no telemetry.** Citations, the text around them and results are never stored or sent anywhere but the sources named in the README. The default cache is in memory. An error log (`@extrafemi-ai/assay/errorlog`), if you create one, holds the text of what was caught, in memory, and passes it only to the function you give it. The one exception to sending nothing is opt-in: `shareTally` / `startSharing` (`@extrafemi-ai/assay/share`) send a handful of counts to the public counter, but only if your code calls them. They send numbers per check, never text, and nothing in Assay calls them for you.
 
 ## How it is published
 

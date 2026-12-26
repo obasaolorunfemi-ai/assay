@@ -12,6 +12,7 @@ import * as retractions from '@extrafemi-ai/assay/retractions';
 import * as review from '@extrafemi-ai/assay/review';
 import * as loop from '@extrafemi-ai/assay/loop';
 import * as tally from '@extrafemi-ai/assay/tally';
+import * as errorlog from '@extrafemi-ai/assay/errorlog';
 import * as share from '@extrafemi-ai/assay/share';
 import * as names from '@extrafemi-ai/assay/names';
 import * as claims from '@extrafemi-ai/assay/claims';
@@ -76,6 +77,8 @@ need(page.includes('&lt;b&gt;') && !page.includes('<script'), 'review escapes an
 need(typeof loop.improve === 'function' && (await loop.improve({ text: 'ok', check: async () => ({ ok: true, failures: [] }), regenerate: async () => 'x' })).ok === true, 'loop');
 const tl = tally.createTally(); tl.add('quotes', quotes.checkQuotes([{ quote: 'an invented quote nobody wrote', source: 'something else entirely' }]));
 need(tl.snapshot().failed === 1 && !JSON.stringify(tl.snapshot()).includes('invented'), 'tally counts without keeping text');
+const log = errorlog.createErrorLog(); quotes.checkQuotes([{ quote: 'an invented quote nobody wrote', source: 'something else entirely' }], { tally: tally.createTally({ log }) });
+need(log.entries({ kind: 'missing' }).length === 1, 'error log keeps what was caught, with its kind');
 need(typeof share.shareTally === 'function' && typeof share.startSharing === 'function' && share.COUNTED_CHECKS.includes('quotes'), 'share exports');
 const sent = []; const t2 = tally.createTally(); t2.add('quotes', quotes.checkQuotes([{ quote: 'an invented quote nobody wrote', source: 'something else' }]));
 const shared = await share.shareTally(t2, { url: 'https://counter.example/api/count', fetch: async (u, i) => { sent.push(JSON.parse(i.body)); return { ok: true, status: 202 }; } });

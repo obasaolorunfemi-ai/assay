@@ -218,7 +218,9 @@ export function createLinkChecker(opts: LinkOptions = {}): LinkChecker {
 
   async function recheck(r: LinkReport): Promise<LinkReport> {
     let budget = maxUrls;
-    return report(await Promise.all(r.verdicts.map((v) => (v.retryable && budget-- > 0 ? checkOne(v.url) : Promise.resolve(v)))));
+    const out = report(await Promise.all(r.verdicts.map((v) => (v.retryable && budget-- > 0 ? checkOne(v.url) : Promise.resolve(v)))));
+    opts.tally?.later?.('links', { verdicts: out.verdicts.filter((v, i) => r.verdicts[i]!.retryable && !v.retryable) });
+    return out;
   }
 
   return { checkOne, check, recheck };
