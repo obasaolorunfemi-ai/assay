@@ -187,21 +187,50 @@ export const IMF_INDICATORS: Indicator[] = [
   { id: 'GGXWDG_NGDP', keywords: ['government debt', 'public debt', 'gross debt'], unit: 'percent', magnitude: 1 },
 ];
 
-/** IMF DataMapper (free, no key; World Economic Outlook aggregates only). Asking for one country returns every country, so the country is read out of the answer, not trusted to the URL. The API reports in billions or millions; this converts to full values. */
+type ImfAnswer = (ind: Indicator, geo: string, http: Http) => Promise<SourceAnswer>;
+
+const imfAnswer = (ind: Indicator, points: Series['points']): SourceAnswer => ({ ok: true, series: { source: 'IMF', indicatorId: ind.id, unit: ind.unit, points, url: `https://www.imf.org/external/datamapper/${ind.id}@WEO` } });
+
+/** IMF's SDMX 3.0 API (free, no key): one country's series, in full values. The country is read back from the answer, not trusted to the URL. */
+const imfSdmx: ImfAnswer = async (ind, geo, http) => {
+  const r = await http.json(`https://api.imf.org/external/sdmx/3.0/data/dataflow/IMF.RES/WEO/+/${encodeURIComponent(geo)}.${encodeURIComponent(ind.id)}.A`);
+  const data = (r.body as any)?.data;
+  const dims = data?.structures?.[0]?.dimensions;
+  if (!r.ok || !Array.isArray(data?.dataSets) || !Array.isArray(dims?.series)) return failure(r);
+  const series = Object.values(data.dataSets[0]?.series ?? {})[0] as { observations?: Record<string, unknown[]> } | undefined;
+  const country = dims.series.find((d: any) => d?.id === 'COUNTRY')?.values?.[0]?.id;
+  if (!series || country !== geo) return { ok: false, kind: 'no-data', problem: 'no series for that country' };
+  const years: any[] = dims.observation?.[0]?.values ?? [];
+  const points = Object.entries(series.observations ?? {})
+    .map(([i, o]) => ({ year: parseInt(String(years[Number(i)]?.value), 10), raw: o?.[0] }))
+    .filter((p) => p.raw !== null && p.raw !== undefined && p.raw !== '' && Number.isFinite(Number(p.raw)) && Number.isFinite(p.year))
+    .map((p) => ({ year: p.year, value: Number(p.raw) }));
+  return points.length ? imfAnswer(ind, points) : { ok: false, kind: 'no-data', problem: 'no figures for that country' };
+};
+
+/** IMF DataMapper, the older route. Asking for one country returns every country, so the country is read out of the answer. It reports in billions or millions; this converts to full values. */
+const imfDataMapper: ImfAnswer = async (ind, geo, http) => {
+  const r = await http.json(`https://www.imf.org/external/datamapper/api/v1/${encodeURIComponent(ind.id)}`);
+  const values = (r.body as any)?.values?.[ind.id];
+  if (!r.ok || !values || typeof values !== 'object') return failure(r);
+  const series = values[geo];
+  if (!series || typeof series !== 'object') return { ok: false, kind: 'no-data', problem: 'no series for that country' };
+  const points = Object.entries(series as Record<string, unknown>).filter(([, v]) => typeof v === 'number' && Number.isFinite(v)).map(([y, v]) => ({ year: parseInt(y, 10), value: (v as number) * (ind.magnitude ?? 1) }));
+  return points.length ? imfAnswer(ind, points) : { ok: false, kind: 'no-data', problem: 'no figures for that country' };
+};
+
+/** IMF World Economic Outlook (headline indicators only, forecasts included). SDMX 3.0 first; DataMapper when SDMX cannot give the figure, which also covers its own codes for country groups. */
 export const imf: ValueSource = {
   name: 'IMF',
   canary: { claim: { value: 309_000_000, unit: null, period: 2010, geo: 'USA', indicator: 'LP' }, expected: 309_000_000, tolerance: 0.03 },
   async fetch(claim, { http }) {
     const ind = claim.indicator ? IMF_INDICATORS.find((i) => i.id === claim.indicator) : matchIndicator(IMF_INDICATORS, claim.subject);
     if (!ind) return { ok: false, kind: 'no-match' };
-    const r = await http.json(`https://www.imf.org/external/datamapper/api/v1/${encodeURIComponent(ind.id)}`);
-    const values = (r.body as any)?.values?.[ind.id];
-    if (!r.ok || !values || typeof values !== 'object') return failure(r);
-    const series = values[claim.geo];
-    if (!series || typeof series !== 'object') return { ok: false, kind: 'no-data', problem: 'no series for that country' };
-    const points = Object.entries(series as Record<string, unknown>).filter(([, v]) => typeof v === 'number' && Number.isFinite(v)).map(([y, v]) => ({ year: parseInt(y, 10), value: (v as number) * (ind.magnitude ?? 1) }));
-    if (!points.length) return { ok: false, kind: 'no-data', problem: 'no figures for that country' };
-    return { ok: true, series: { source: 'IMF', indicatorId: ind.id, unit: ind.unit, points, url: `https://www.imf.org/external/datamapper/${ind.id}@WEO` } };
+    const first = await imfSdmx(ind, claim.geo, http);
+    if (first.ok) return first;
+    const second = await imfDataMapper(ind, claim.geo, http);
+    // When neither could answer, the main route's problem is the one worth reporting.
+    return !second.ok && second.kind === 'unavailable' ? first : second;
   },
 };
 
