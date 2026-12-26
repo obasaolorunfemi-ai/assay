@@ -161,7 +161,7 @@ async function verifyApproximate(c: Citation, ctx: Ctx): Promise<{ core: Core; s
       const s = bySource('OpenAlex'); if (s) asked.push(s);
       const hit = results.find((it: any) => (it.authorships || []).some((a: any) => surnames.some((sn) => nameKey(a.author?.display_name).includes(sn))));
       if (hit) return { core: { status: 'approx-ok', source: 'OpenAlex', notes: [], match: { title: hit.title || '', authors: [], year: hit.publication_year || 0, doi: '', article: false, venue: '' } }, searched };
-    } else { const why = oa.networkError ? 'unreachable' : oa.status === 429 ? 'rate limited (429)' : 'answered with something unexpected'; ctx.health.failure('OpenAlex', why, oa.retryAfterMs); problems.push(`OpenAlex: ${why}`); }
+    } else { const why = oa.networkError ? 'unreachable' : oa.status === 429 ? 'rate limited (429)' : oa.ok ? 'answered with something unexpected' : `HTTP ${oa.status}`; ctx.health.failure('OpenAlex', why, oa.retryAfterMs); problems.push(`OpenAlex: ${why}`); }
   } else problems.push('OpenAlex is being given time to recover');
 
   if (ctx.health.allow('Open Library')) {
@@ -172,7 +172,7 @@ async function verifyApproximate(c: Citation, ctx: Ctx): Promise<{ core: Core; s
       const s = bySource('Open Library'); if (s) asked.push(s);
       const hit = docs.find((d: any) => (d.author_name || []).some((n: string) => surnames.some((sn) => nameKey(n).includes(sn))));
       if (hit) return { core: { status: 'approx-ok', source: 'Open Library', notes: [], match: { title: hit.title || '', authors: [], year: hit.first_publish_year || 0, doi: '', article: false, venue: '' } }, searched };
-    } else { const why = ol.networkError ? 'unreachable' : ol.status === 429 ? 'rate limited (429)' : 'answered with something unexpected'; ctx.health.failure('Open Library', why, ol.retryAfterMs); problems.push(`Open Library: ${why}`); }
+    } else { const why = ol.networkError ? 'unreachable' : ol.status === 429 ? 'rate limited (429)' : ol.ok ? 'answered with something unexpected' : `HTTP ${ol.status}`; ctx.health.failure('Open Library', why, ol.retryAfterMs); problems.push(`Open Library: ${why}`); }
   } else problems.push('Open Library is being given time to recover');
 
   if (!answered || problems.length) return { core: { status: 'unavailable', notes: [], reason: problems.join('; ') || 'no source answered' }, searched };

@@ -2,6 +2,10 @@
 
 Versions before 1.0 may change between minor releases; each change that could break a caller is marked **breaking**.
 
+## Unreleased
+
+- **Fixed: `health()` no longer calls a source `degraded` when it simply did not answer.** A refusal (401, 403), a rate limit, a server error or a network failure is now `down`. `degraded` is kept for wrong answers: a failed self-test, a reply of the wrong shape or a missing address. `assay health` therefore no longer exits 1 for a refused source unless you pass `--strict`.
+
 ## 0.7.0
 
 Three checks for the part of a draft the figures check cannot see: where its sources came from. Built from what Inkstone had to add after a draft cited a CV nobody could find.

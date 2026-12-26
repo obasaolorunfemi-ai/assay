@@ -15,7 +15,12 @@ export interface BreakerOptions {
   selfTestTtlMs?: number;
 }
 
+/** `degraded`: it answers, but wrongly (a failed self-test, a reply of the wrong shape, a missing address), so a person needs to look.
+ *  `down`: it could not or would not answer (offline, refused, throttled, a server error). Usually temporary, or particular to where you run. */
 export type SourceState = 'healthy' | 'degraded' | 'down' | 'unknown';
+
+/** The problems that mean "no answer" and not "a wrong answer". The words are the ones the sources in this package report. */
+const NO_ANSWER = /^(unreachable|rate limited|HTTP (401|403|408|429|5\d\d)\b|did not answer|self-test could not run)/;
 
 export interface SourceHealth {
   name: string;
@@ -59,7 +64,7 @@ export function createHealthBook(opts: BreakerOptions & { now?: () => number } =
       return names.map((name) => {
         const e = get(name);
         const open = e.openUntil > now();
-        const state: SourceState = open ? 'down' : e.testFailed ? 'degraded' : e.fails > 0 ? 'degraded' : e.everOk || e.testPassedUntil > 0 ? 'healthy' : 'unknown';
+        const state: SourceState = open ? 'down' : e.testFailed ? 'degraded' : e.fails > 0 ? (NO_ANSWER.test(e.problem ?? '') ? 'down' : 'degraded') : e.everOk || e.testPassedUntil > 0 ? 'healthy' : 'unknown';
         return { name, state, ...(open ? { retryAt: e.openUntil } : {}), ...(e.problem ? { lastProblem: e.problem } : {}), selfTest: !e.tested ? 'untested' : e.testFailed ? 'failed' : 'passed' };
       });
     },
