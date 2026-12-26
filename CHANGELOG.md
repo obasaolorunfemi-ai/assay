@@ -2,7 +2,7 @@
 
 Versions before 1.0 may change between minor releases; each change that could break a caller is marked **breaking**.
 
-## Unreleased
+## 0.9.0
 
 - **A tally now records what kind of error each caught item was, and on which day.** `byCheck.<check>.byKind` counts Assay's own words (`notfound`, `mismatch`, `missing`, `figure-mismatch`…) and `byDay` holds the same counts for each UTC date. Still numbers only; what `shareTally` sends is unchanged. Counts saved by earlier versions still `merge`.
 - **New, opt in: `@extrafemi-ai/assay/errorlog`.** `createErrorLog` keeps each caught item with its time, check, kind, message and text, and hands it to your own `onEntry`. Assay stores and sends nothing by itself.
