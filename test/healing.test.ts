@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createAssay, parseCitations } from '../src/index.js';
 import type { Citation } from '../src/index.js';
 import { CANARY_ROUTES, cr, crItem, ol, oa, router, type Route } from './helpers.js';
+import { createValues, imf } from '../src/values.js';
 
 const REAL = crItem('Prospect Theory: An Analysis of Decision under Risk', ['Kahneman', 'Tversky'], '10.2307/1914185');
 const ref = (o: Partial<Citation> = {}): Citation => ({ raw: 'x', tag: '[x]', authors: 'Kahneman & Tversky', year: '1979', title: 'Prospect Theory: An Analysis of Decision under Risk', venue: 'Econometrica', url: '', tier: 'search', ...o });
@@ -245,6 +246,15 @@ describe('repair()', () => {
 });
 
 describe('health()', () => {
+  it('calls a source that refuses or cannot be reached down, and one that answers wrongly degraded', async () => {
+    const state = async (f: () => Promise<Response>) => (await createValues({ sources: [imf], fetch: f as unknown as typeof fetch, requestsPerSecond: 1e6, retryDelayMs: 0 }).health())[0]!.state;
+    const reply = (status: number, body: unknown = {}) => async () => new Response(JSON.stringify(body), { status });
+    for (const status of [401, 403, 429, 500, 503]) expect(await state(reply(status)), `HTTP ${status}`).toBe('down');
+    expect(await state(async () => { throw new TypeError('fetch failed'); })).toBe('down');
+    expect(await state(reply(404))).toBe('degraded');
+    expect(await state(reply(200, { nothing: 'we know' }))).toBe('degraded');
+  });
+
   it('reports each source: healthy, degraded (broken without an error) or down', async () => {
     const healthy = router({});
     expect((await createAssay(opts(healthy)).health()).map((h) => [h.name, h.state, h.selfTest])).toEqual([['CrossRef', 'healthy', 'passed'], ['OpenAlex', 'healthy', 'passed'], ['Open Library', 'healthy', 'passed']]);
