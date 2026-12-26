@@ -56,9 +56,9 @@ if (command === 'health') {
   // Self-regulation is only worth something if somebody notices when a source stops answering correctly. This asks each source for a work it must know.
   // degraded = it answers, but not with the work it should have (a changed reply, a broken index): that needs a person. down = unreachable or throttled: usually temporary.
   const { createAssay, defaultSources, pubmed } = await lib('index');
-  const { createValues, defaultValueSources, eurostat, ourWorldInData } = await lib('values');
+  const { createValues, defaultValueSources, eurostat, ourWorldInData, ilostat, whoGho } = await lib('values');
   const mailto = o.mailto ? { mailto: o.mailto } : {};
-  const groups = [['Citation sources', await createAssay({ ...mailto, sources: [...defaultSources, pubmed] }).health()], ['Value sources', await createValues({ ...mailto, sources: [...defaultValueSources, eurostat, ourWorldInData] }).health()]];
+  const groups = [['Citation sources', await createAssay({ ...mailto, sources: [...defaultSources, pubmed] }).health()], ['Value sources', await createValues({ ...mailto, sources: [...defaultValueSources, eurostat, ourWorldInData, ilostat, whoGho] }).health()]];
   let bad = 0, down = 0;
   for (const [title, list] of groups) {
     console.log(title);

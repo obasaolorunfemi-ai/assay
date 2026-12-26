@@ -376,6 +376,90 @@ export const ourWorldInData: ValueSource = {
   },
 };
 
+// ── ILOSTAT ─────────────────────────────────────────────────
+
+/** Labour figures from national surveys, as the ILO publishes them: not the modelled estimates the World Bank carries. Order matters: "youth unemployment rate" must reach youth first. */
+export const ILOSTAT_INDICATORS: Array<Indicator & { classif?: string }> = [
+  { id: 'UNE_DEAP_SEX_AGE_RT_A', name: 'youth unemployment', classif: 'AGE_YTHADULT_Y15-24', keywords: ['youth unemployment', 'youth jobless'], unit: 'percent' },
+  { id: 'UNE_DEAP_SEX_AGE_RT_A', name: 'unemployment', classif: 'AGE_YTHADULT_YGE15', keywords: ['unemployment', 'jobless'], unit: 'percent' },
+  { id: 'EMP_NIFL_SEX_RT_A', name: 'informal employment', keywords: ['informal employment', 'informality', 'informally employed'], unit: 'percent' },
+  { id: 'EAP_DWAP_SEX_AGE_RT_A', name: 'labour force participation', classif: 'AGE_YTHADULT_YGE15', keywords: ['labour force participation', 'labor force participation'], unit: 'percent' },
+  { id: 'EMP_DWAP_SEX_AGE_RT_A', name: 'employment-to-population ratio', classif: 'AGE_YTHADULT_YGE15', keywords: ['employment-to-population', 'employment to population', 'employment rate'], unit: 'percent' },
+];
+
+/**
+ * ILOSTAT (free, no key): the International Labour Organization's figures from national labour surveys, both sexes, ages 15 and over (youth: 15 to 24).
+ * Opt in with `sources: [ilostat, ...defaultValueSources]`: sources are asked in order, and the first with an answer wins, so put it first for labour claims.
+ */
+export const ilostat: ValueSource = {
+  name: 'ILOSTAT',
+  canary: { claim: { value: 9.633, unit: 'percent', period: 2010, geo: 'USA', indicator: 'UNE_DEAP_SEX_AGE_RT_A', subject: 'unemployment' }, expected: 9.633, tolerance: 0.02 },
+  async fetch(claim, { http }) {
+    // A dataset id can serve more than one age group, so the words choose among those that share it.
+    const pool = claim.indicator ? ILOSTAT_INDICATORS.filter((i) => i.id === claim.indicator) : ILOSTAT_INDICATORS;
+    const ind = (matchIndicator(pool, claim.subject) ?? (claim.indicator ? pool.find((i) => i.name === 'unemployment') ?? pool[0] : null)) as (typeof ILOSTAT_INDICATORS)[number] | null | undefined;
+    if (!ind || !/^[A-Z]{3}$/.test(claim.geo)) return { ok: false, kind: 'no-match' };
+    if (!http.text) return { ok: false, kind: 'unavailable', problem: 'this Http cannot read text' };
+    const y = Number(claim.period) || new Date().getFullYear();
+    const q = new URLSearchParams({ id: ind.id, ref_area: claim.geo, sex: 'SEX_T', ...(ind.classif ? { classif1: ind.classif } : {}), timefrom: String(y - 2), timeto: String(y + 1), format: '.csv' });
+    const url = `https://rplumber.ilo.org/data/indicator/?${q}`;
+    const r = await http.text(url);
+    const lines = (typeof r.body === 'string' ? r.body : '').split(/\r?\n/).filter(Boolean);
+    const head = lines.length ? csvLine(lines[0]!) : [];
+    const [area, time, value] = ['ref_area', 'time', 'obs_value'].map((c) => head.indexOf(c)) as [number, number, number];
+    if (!r.ok || area < 0 || time < 0 || value < 0) return failure(r);
+    const points: Array<{ year: number; value: number }> = [];
+    for (const line of lines.slice(1)) {
+      const f = csvLine(line);
+      const year = Number(f[time]);
+      if (f[area] === claim.geo && f[value] !== '' && Number.isFinite(Number(f[value])) && Number.isInteger(year) && !points.some((p) => p.year === year)) points.push({ year, value: Number(f[value]) });
+    }
+    if (!points.length) return { ok: false, kind: 'no-data', problem: 'no figures for that country and period' };
+    return { ok: true, series: { source: 'ILOSTAT', indicatorId: ind.id, indicatorName: ind.name, unit: ind.unit, points, url } };
+  },
+};
+
+// ── WHO Global Health Observatory ──────────────────────────
+
+/** Health figures, by WHO's own indicator codes. A rate's unit is its denominator, so a claim must say the same. */
+export const WHO_INDICATORS: Indicator[] = [
+  { id: 'WHOSIS_000001', name: 'life expectancy at birth', keywords: ['life expectancy'], unit: 'years' },
+  { id: 'MDG_0000000001', name: 'infant mortality', keywords: ['infant mortality'], unit: 'per 1000 live births' },
+  { id: 'MDG_0000000007', name: 'under-five mortality', keywords: ['under-five mortality', 'under five mortality', 'child mortality'], unit: 'per 1000 live births' },
+  { id: 'MDG_0000000026', name: 'maternal mortality ratio', keywords: ['maternal mortality'], unit: 'per 100000 live births' },
+  { id: 'MDG_0000000020', name: 'tuberculosis incidence', keywords: ['tuberculosis'], unit: 'per 100000 population' },
+  { id: 'MALARIA_EST_INCIDENCE', name: 'malaria incidence', keywords: ['malaria incidence', 'malaria cases per'], unit: 'per 1000 at risk' },
+  { id: 'WHS4_100', name: 'DTP3 immunization coverage', keywords: ['dtp3', 'dtp immunisation', 'dtp immunization', 'diphtheria'], unit: 'percent' },
+  { id: 'WHS8_110', name: 'measles immunization coverage', keywords: ['measles'], unit: 'percent' },
+  { id: 'GHED_CHEGDP_SHA2011', name: 'health expenditure as a share of GDP', keywords: ['health expenditure', 'health spending'], unit: 'percent' },
+  { id: 'HWF_0001', name: 'medical doctors', keywords: ['medical doctors', 'physicians', 'doctors per'], unit: 'per 10000 population' },
+];
+
+/** WHO's Global Health Observatory (free, no key): both sexes, whole population. Opt in with `sources: [whoGho, ...defaultValueSources]`. */
+export const whoGho: ValueSource = {
+  name: 'WHO',
+  canary: { claim: { value: 78.7, unit: 'years', period: 2010, geo: 'USA', indicator: 'WHOSIS_000001' }, expected: 78.7, tolerance: 0.03 },
+  async fetch(claim, { http }) {
+    const ind = claim.indicator ? WHO_INDICATORS.find((i) => i.id === claim.indicator) : matchIndicator(WHO_INDICATORS, claim.subject);
+    if (!ind || !/^[A-Z]{3}$/.test(claim.geo)) return { ok: false, kind: 'no-match' };
+    const y = Number(claim.period) || new Date().getFullYear();
+    const q = new URLSearchParams({ $filter: `SpatialDim eq '${claim.geo}' and TimeDim ge ${y - 2} and TimeDim le ${y + 1}` });
+    const url = `https://ghoapi.azureedge.net/api/${ind.id}?${q}`;
+    const r = await http.json(url);
+    const rows = (r.body as any)?.value;
+    if (!r.ok || !Array.isArray(rows)) return failure(r);
+    // Only the headline row: both sexes, all wealth groups. An age group is part of what some indicators are (infant, under five), so it is allowed.
+    const headline = (d: unknown) => !d || d === 'SEX_BTSX' || /^AGEGROUP_|_TOTL$/.test(String(d));
+    const points: Array<{ year: number; value: number }> = [];
+    for (const row of rows) {
+      const year = Number(row?.TimeDim), value = row?.NumericValue;
+      if (row?.SpatialDim === claim.geo && [row.Dim1, row.Dim2, row.Dim3].every(headline) && typeof value === 'number' && Number.isFinite(value) && Number.isInteger(year) && !points.some((p) => p.year === year)) points.push({ year, value });
+    }
+    if (!points.length) return { ok: false, kind: 'no-data', problem: 'no figures for that country and period' };
+    return { ok: true, series: { source: 'WHO', indicatorId: ind.id, indicatorName: ind.name, unit: ind.unit, points, url } };
+  },
+};
+
 // ── A statistics source added with data ─────────────────────────────────────
 
 export interface JsonValueSourceSpec {
