@@ -9,6 +9,11 @@ const clock = (start = 1_700_000_000_000) => { let t = start; return { now: () =
 
 // What the World Bank sends: [meta, rows]
 const wb = (rows: Array<[string, number | null]>, id = 'BX.TRF.PWKR.CD.DT'): Route => ({ status: 200, body: [{ page: 1, pages: 1, per_page: 20, total: rows.length }, rows.map(([date, value]) => ({ indicator: { id, value: 'Personal remittances, received (current US$)' }, country: { id: 'NG', value: 'Nigeria' }, date, value }))] });
+// What IMF's SDMX API sends for one country: observations are keyed by their place in the list of years, values are strings
+const sdmx = (country: string, rows: Array<[string, string | null]>): Route => ({ status: 200, body: { data: {
+  dataSets: [{ series: rows.length ? { '0:0:0': { observations: Object.fromEntries(rows.map(([, v], i) => [String(i), [v]])) } } : {} }],
+  structures: [{ dimensions: { series: [{ id: 'COUNTRY', values: rows.length ? [{ id: country }] : [] }], observation: [{ values: rows.map(([y]) => ({ value: y })) }] } }],
+} } });
 // A healthy network includes the World Bank's and IMF's known figures
 const CANARIES: Record<string, Route> = {
   'api.worldbank.org/v2/country/USA/indicator/SP.POP.TOTL': wb([['2010', 309_327_143]], 'SP.POP.TOTL'),
@@ -94,6 +99,33 @@ describe('check, against the World Bank', () => {
 });
 
 describe('the IMF', () => {
+  const ask = async (routes: Record<string, Route>, o: Partial<ValueClaim>) => {
+    const n = net(routes);
+    const v = await createValues(fast(n, clock(), { sources: [imf], selfTest: false })).check(claim({ subject: 'gdp', ...o }));
+    return { v, mapper: n.calls.filter((u) => u.includes('datamapper')).length };
+  };
+  it('reads full values from the SDMX API, and needs nothing else', async () => {
+    const { v, mapper } = await ask({ 'WEO/+/NGA.NGDPD.A': sdmx('NGA', [['2022', null], ['2023', '363800000000']]) }, { value: 363.8e9, period: 2023 });
+    expect(v).toMatchObject({ state: 'verified', source: 'IMF', expected: 363.8e9, year: 2023 });
+    expect(mapper).toBe(0);
+  });
+  it('asks DataMapper when the SDMX API is refused, or has no such country', async () => {
+    const dm: Route = { status: 200, body: { values: { NGDPD: { NGA: { '2023': 363.8 } } } } };
+    for (const first of [{ status: 403, body: {} }, sdmx('NGA', [])]) {
+      const { v } = await ask({ 'WEO/+/NGA.NGDPD.A': first, 'datamapper/api/v1/NGDPD': dm }, { value: 363.8e9 });
+      expect(v).toMatchObject({ state: 'verified', expected: 363.8e9 });
+    }
+  });
+  it('reports the SDMX problem when neither route answers', async () => {
+    const n = net({ 'WEO/+/USA.LP.A': { status: 200, body: { changed: true } }, 'www.imf.org/external/datamapper/api/v1/LP': { status: 403, body: {} } });
+    const [h] = await createValues(fast(n, clock(), { sources: [imf] })).health();
+    expect(h).toMatchObject({ state: 'degraded', lastProblem: 'answered with something unexpected' });
+  });
+  it('does not take another country\'s series for the one asked', async () => {
+    const { v } = await ask({ 'WEO/+/NGA.NGDPD.A': sdmx('GHA', [['2023', '76400000000']]), 'datamapper/api/v1/NGDPD': { status: 403, body: {} } }, {});
+    expect(v.state).toBe('no-data');
+  });
+
   it('converts the API\'s billions to a full value and reads the country out of an all-countries answer', async () => {
     const n = net({ 'datamapper/api/v1/NGDPD': { status: 200, body: { values: { NGDPD: { NGA: { '2023': 363.8, '2024': 187.8 }, GHA: { '2023': 76.4 } } } } } });
     const v = await createValues(fast(n, clock(), { sources: [imf] })).check(claim({ value: 363.8e9, subject: 'gdp', period: 2023 }));

@@ -219,7 +219,7 @@ It is strict on purpose: the **unit must match** (a GBP claim against a USD seri
 disagreement), the **exact period must exist** (a close number for a different year never counts: `period-unmatched` is a downgrade, not a pass), and **a model
 cannot produce "verified"**. States: `verified`, `mismatch`, `unit-mismatch`, `period-unmatched`, `no-data`, `no-source`, `unavailable`, `not-checkable`.
 
-Sources: `worldBank` and `imf` (free, no key; the IMF covers World Economic Outlook aggregates only), `eurostat` and `ourWorldInData` (opt in), `jsonValueSource(spec)` for any statistics service that answers JSON over https (a central bank's data portal, a statistics office, a regulator), and `seededSource(entries)` for figures a *person* read off a primary
+Sources: `worldBank` and `imf` (free, no key; the IMF covers World Economic Outlook headline indicators only), `eurostat` and `ourWorldInData` (opt in), `jsonValueSource(spec)` for any statistics service that answers JSON over https (a central bank's data portal, a statistics office, a regulator), and `seededSource(entries)` for figures a *person* read off a primary
 publication (a central bank's bulletin, a statistics office's release) where no interface exists. Every seeded figure is reported as verified, so none should go in from memory or from a model.
 `reconcile(claim, series)` is the pure comparison, usable on its own. Add your own source with `{ name, fetch(claim, ctx) }`.
 
