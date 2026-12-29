@@ -60,6 +60,8 @@ export interface Verdict {
   source?: string;
   /** False when the title found only resembles the cited one. */
   exact?: boolean;
+  /** The main title matches, but no record consulted shows the subtitle the citation gives. It may be wrong or invented. */
+  subtitleUnconfirmed?: boolean;
   /** The record that matched (or the closest one), so a person can compare. */
   match?: Candidate;
   /** Things to look at on a paper that exists: the journal or year differs, the link was not checkable. */

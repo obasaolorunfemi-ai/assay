@@ -2,6 +2,7 @@ import type { Http } from './http.js';
 import type { Citation } from './types.js';
 import { titleSimilarity, TITLE_MATCH_THRESHOLD } from './text.js';
 import { cap, trimEndBy } from './strutil.js';
+import { plainTitle, withSubtitle } from './sources.js';
 
 export const DOI_PATTERN = /10\.\d{4,9}\/[^\s"<>\]]+/i;
 const encDoi = (d: string) => encodeURIComponent(d).replace(/%2F/gi, '/');
@@ -34,7 +35,7 @@ export function linkKind(url: string): LinkKind {
 }
 
 /** The record a DOI resolved to, when we could read it: what year and journal it is really in. */
-export interface LinkRecord { year: number; venue: string; article: boolean }
+export interface LinkRecord { year: number; venue: string; article: boolean; /** With its subtitle, when the record has one. */ title?: string }
 export type LinkState = { state: 'none' | 'direct' | 'unchecked' | 'dead' } | { state: 'ok'; record?: LinkRecord } | { state: 'wrong'; title: string };
 
 /**
@@ -57,7 +58,7 @@ export async function checkLink(c: Citation, http: Http, mailto: string): Promis
   const cr = await http.json(`https://api.crossref.org/works/${encDoi(k.doi)}${mailto ? `?mailto=${encodeURIComponent(mailto)}` : ''}`);
   if (cr.status === 200) {
     const m = (cr.body as any)?.message;
-    return cmp(m?.title?.[0], { year: m?.issued?.['date-parts']?.[0]?.[0] || 0, venue: m?.['container-title']?.[0] || '', article: m?.type === 'journal-article' });
+    return cmp(m?.title?.[0], { title: withSubtitle(plainTitle(m?.title?.[0]), m?.subtitle?.[0]), year: m?.issued?.['date-parts']?.[0]?.[0] || 0, venue: m?.['container-title']?.[0] || '', article: m?.type === 'journal-article' });
   }
   if (cr.status === 404) {
     // doi.org answers a DOI that does not exist with HTTP 404 and {responseCode:100}, so the body is read whatever the status

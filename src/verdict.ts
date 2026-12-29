@@ -13,16 +13,17 @@ export function bucketOf(status: Status, exact: boolean | undefined, notes: stri
 }
 
 /** One sentence, in plain words, for what was found. */
-export function messageFor(v: Pick<Verdict, 'status' | 'source' | 'exact' | 'match' | 'notes' | 'linkState' | 'suggestedDoi' | 'reason' | 'stale'>, searched: string[]): string {
+export function messageFor(v: Pick<Verdict, 'status' | 'source' | 'exact' | 'subtitleUnconfirmed' | 'match' | 'notes' | 'linkState' | 'suggestedDoi' | 'reason' | 'stale'>, searched: string[]): string {
   const m = messageBody(v, searched);
   return v.stale ? `${m} (From an earlier check: the sources could not be reached just now.)` : m;
 }
 
-function messageBody(v: Pick<Verdict, 'status' | 'source' | 'exact' | 'match' | 'notes' | 'linkState' | 'suggestedDoi' | 'reason'>, searched: string[]): string {
+function messageBody(v: Pick<Verdict, 'status' | 'source' | 'exact' | 'subtitleUnconfirmed' | 'match' | 'notes' | 'linkState' | 'suggestedDoi' | 'reason'>, searched: string[]): string {
   switch (v.status) {
     case 'found': {
       const parts: string[] = [];
-      if (v.exact === false && v.match?.title) parts.push(`the title differs (the record: “${v.match.title.slice(0, 140)}”)`);
+      if (v.subtitleUnconfirmed && v.match?.title) parts.push(`the title matches, but the subtitle is not confirmed (the record: “${v.match.title.slice(0, 140)}”)`);
+      else if (v.exact === false && v.match?.title) parts.push(`the title differs (the record: “${v.match.title.slice(0, 140)}”)`);
       parts.push(...v.notes);
       return parts.length ? `Found in ${v.source}, but check: ${parts.join('; ')}.` : `A record with this author and title exists in ${v.source}. That shows the work is real, not that it says what the text claims.`;
     }
