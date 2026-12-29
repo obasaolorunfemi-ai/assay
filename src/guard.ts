@@ -78,16 +78,56 @@ function surnames(phrase: string): string[] {
   return names.some((n) => NOT_SURNAMES.has(n.toLowerCase()) || NOT_NAMES.has(n.toLowerCase())) ? [] : names;
 }
 
+/* Sources that are not authors: an organisation that "found" or "names" something, "research shows", "a 2021 report found". */
+const BODIES = 'World Bank(?: Group)?|International Monetary Fund|IMF|National Bureau of Statistics|NBS|CBN|World Health Organi[sz]ation|WHO|United Nations|UNCTAD|UNDP|UNICEF|African Development Bank|AfDB|OECD|GSMA|EFInA|'
+  + 'McKinsey|Boston Consulting Group|BCG|KPMG|PwC|Deloitte|Pew|Gallup|Afrobarometer|Gartner|Brookings|IFC|ILO';
+// Any body named like one: "Lagos Remittance Institute", "Ministry of Finance".
+const TITLED_BODY = `(?:${NAME} (?:(?:and|of|for) )?){1,4}(?:Institute|Bureau|Commission|Foundation|Observatory|Council|Agency)(?: (?:of|for) ${NAME}(?: ${NAME})?)?|(?:Central Bank|Ministry|University) of ${NAME}`;
+const STATES = 'reports|reported|finds?|found|shows?|showed|estimates?|estimated|says|said|warns|warned|notes|noted|concludes|concluded|argues|argued|observes|observed|suggests?|suggested|ranks|ranked|identifies|identified|names|named|projected|forecasts?|calculates|calculated|recommends|recommended|confirms|confirmed';
+const OF_THEIRS = "(?:['’]s(?: [\\p{L}\\p{N}-]{1,20}){0,3}| (?:data|research|figures|surveys?|reports?|study|studies|estimates|analysis))?";
+const APPEAL = /(?<![\p{L}])((?:[Rr]esearch|[Ss]tudies|[Ss]urveys|[Ee]vidence) (?:shows?|suggests?|finds?|found|indicates?|confirms?|demonstrates?))(?![\p{L}])/gu;
+const UNNAMED = /(?<![\p{L}])((?:[Oo]ne|[Aa]n?|[Aa]nother|[Rr]ecent)(?: (?:19|20)\d{2})?(?: (?:recent|large|field|new|major))? (?:study|report|survey|paper|analysis)(?: (?:from|by|in|of|on) [^.,?!\n]{1,40}?)? (?:(?:has|have) )?(?:found|finds|shows|showed|supports|suggests|reports|reported|confirms|estimates|estimated|concluded|concludes))(?![\p{L}])/gu;
+// "The research shows" points back at something; "no study shows" and "if research shows" claim nothing.
+const POINTS_BACK = new Set('the this that these those your my our their his her its no not any more further such which what if whether when'.split(' '));
+const SENTENCE_END = /(?<!\bet al)(?<!\b(?:Dr|Mr|Ms|St|vs|Fig))[.!?]["”'’)\]]{0,4}\s+(?=[\p{Lu}\p{N}"“‘*-])|\n\s*/gu;
+
+/** Where each sentence starts, and which sentences a citation tag stands behind (a tag after the full stop belongs to the sentence before it). */
+function sentencesOf(src: string, plain: string, tags: Set<string>) {
+  const starts = [0];
+  for (const m of plain.matchAll(SENTENCE_END)) starts.push(m.index! + m[0].length);
+  const at = (p: number) => { let lo = 0, hi = starts.length - 1; while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (starts[mid]! <= p) lo = mid; else hi = mid - 1; } return lo; };
+  const tagged = new Set<number>();
+  if (tags.size) {
+    const lastWord = new Int32Array(plain.length);
+    for (let i = 0, last = -1; i < plain.length; i++) { if (!/[\s.!?,;:)"”'’]/.test(plain[i]!)) last = i; lastWord[i] = last; }
+    for (const m of src.matchAll(TAGS)) if (tags.has(m[0]) && m.index! > 0 && lastWord[m.index! - 1]! >= 0) tagged.add(at(lastWord[m.index! - 1]!));
+  }
+  const text = (i: number) => plain.slice(starts[i], starts[i + 1] ?? plain.length).trim();
+  return { at, tagged, start: (i: number) => starts[i]!, isQuestion: (i: number) => text(i).endsWith('?') };
+}
+
+export interface UntaggedOptions {
+  /** Most names returned. Default 5. */
+  max?: number;
+  /** More organisations whose findings need a link, by name ("Moniepoint"). Common research and statistics bodies are known. */
+  organisations?: string[];
+}
+
 /**
- * Authors named in the text with no tag: "(Okonkwo, 2021)", "Bongomin and Ntayi report that…", "Suri et al.". A citation check reads only tags, so
- * without this they pass in silence, with no link for the reader to follow. It does not verify them. Authors that a tag in the same text names are left out.
+ * Sources named in the text with no tag: authors ("(Okonkwo, 2021)", "Bongomin and Ntayi report that…", "Suri et al."), an organisation that found or names
+ * something ("McKinsey found…"), or nobody in particular ("research shows", "a 2021 report found"). A citation check reads only tags, so without this they
+ * pass in silence, with no link for the reader to follow. It does not verify them. Left out: authors that a tag in the same text names, and an
+ * organisation or unnamed study in a sentence that carries a tag, or in a question.
  */
-export function findUntagged(text: string, opts: { max?: number } = {}): string[] {
+export function findUntagged(text: string, opts: UntaggedOptions = {}): string[] {
   const max = opts.max ?? 5;
   const src = String(text ?? '');
-  const tagged = parseCitations(src).map((c) => ({ authors: c.authors.toLowerCase(), year: c.year }));
+  const citations = parseCitations(src);
+  const tagged = citations.map((c) => ({ authors: c.authors.toLowerCase(), year: c.year }));
   const covered = (names: string[], year?: string) => tagged.length > 0 && tagged.some((t) => names.every((n) => t.authors.includes(n.toLowerCase())) && (!year || t.year.slice(0, 4) === year));
-  const plain = src.replace(TAGS, ' ').replace(/https?:\/\/\S+/g, ' ');
+  // Tags and links are blanked, not removed, so that positions still line up with the text.
+  const blank = (m: string) => ' '.repeat(m.length);
+  const plain = src.replace(TAGS, blank).replace(/https?:\/\/\S+/g, blank);
   const found: Array<{ at: number; end: number; hit: string }> = [];
   const taken = (at: number, end: number) => found.some((f) => at < f.end && end > f.at);
   const seen = new Set<string>();
@@ -117,6 +157,35 @@ export function findUntagged(text: string, opts: { max?: number } = {}): string[
       if (/ et al$/.test(hit)) hit += '.';
       const at = m.index! + m[0].indexOf(hit.replace(/\.$/, ''));
       if (!taken(at, at + hit.length) && !covered(names)) add(at, hit);
+    }
+  }
+
+  const sentences = sentencesOf(src, plain, new Set(citations.map((c) => c.tag)));
+  const bodies = [BODIES, TITLED_BODY, ...(opts.organisations ?? []).filter(Boolean).map((o) => o.slice(0, 80).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))].join('|');
+  const others = [
+    new RegExp(`(?<![\\p{L}\\p{N}])(${bodies})${OF_THEIRS} (?:(?:have|has|also) )?(?:${STATES})(?![\\p{L}])`, 'gu'),
+    new RegExp(`(?<![\\p{L}\\p{N}])[Aa]ccording to (?:the )?(${bodies})(?![\\p{L}\\p{N}])`, 'gu'),
+    APPEAL,
+    UNNAMED,
+  ];
+  const sourced = new Set<number>();   // sentences that already have something to show the reader
+  for (const f of found) sourced.add(sentences.at(f.at));
+  for (const re of others) {
+    const before = found.length;
+    for (const m of plain.matchAll(re)) {
+      if (found.length - before >= max) break;
+      const hit = m[1]!.replace(/^(?:The|This|That|A(?=n? [A-Z])n?|Our|Your|Their|Its) (?=\p{Lu})/u, '');
+      const at = m.index! + m[0].indexOf(hit);
+      const i = sentences.at(at);
+      if (sentences.tagged.has(i) || sentences.isQuestion(i) || taken(at, at + hit.length) || /["“‘']/.test(plain[at - 1] ?? '')) continue;
+      // "Commission said" on its own points back at one already named.
+      if (/^(?:Institute|Bureau|Commission|Foundation|Observatory|Council|Agency)\b/.test(hit)) continue;
+      const word = plain.slice(Math.max(sentences.start(i), at - 30), at).match(/(\p{L}+)\s+$/u)?.[1]?.toLowerCase();
+      if ((re === APPEAL || re === UNNAMED) && ((word && POINTS_BACK.has(word)) || /\b(?:your|our|my)\b/i.test(hit))) continue;
+      // "One study supports you: X and Y report…" already names them.
+      if (re === UNNAMED && sourced.has(i)) continue;
+      add(at, hit);
+      sourced.add(i);
     }
   }
   return found.sort((x, y) => x.at - y.at).slice(0, max).map((f) => f.hit);

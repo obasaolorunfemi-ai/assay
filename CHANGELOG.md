@@ -2,6 +2,10 @@
 
 Versions before 1.0 may change between minor releases; each change that could break a caller is marked **breaking**.
 
+## Unreleased
+
+- **`findUntagged` now finds sources that are not authors.** An organisation that states something ("McKinsey found…", "the World Bank names…", "according to the Central Bank of Nigeria") and an unnamed study ("research shows", "a 2021 report found") passed with no warning. They are left out where the sentence carries a tag or is a question. New option `organisations` adds names. Expect more hits than before.
+
 ## 0.10.1
 
 - **Fixed: `findUntagged` missed authors named without a year.** "Bongomin and Ntayi report that trust mediates…" passed with no warning and no link. Two or more names with a verb, "et al.", "according to X and Y", "a study by X" and "X argues that" are now found, and authors a tag in the same text names are left out.
