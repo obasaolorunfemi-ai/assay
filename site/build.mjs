@@ -313,7 +313,8 @@ const NAV = ['cases', 'try', 'start', 'evidence', 'checks', 'paper'];
 const PAPER = ['heal', 'limits', 'security', 'changelog'];
 const THEME_BTN = '<button type="button" class="icon-btn" id="theme" aria-label="Switch to dark mode" title="Light or dark"><svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.3M12 19.2v2.3M2.5 12h2.3M19.2 12h2.3M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6"/></svg></button>';
 const MENU_BTN = '<button type="button" class="icon-btn menu-btn" id="menu" aria-expanded="false" aria-controls="sections" aria-label="Open menu"><svg class="i-open" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><svg class="i-close" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
-const sitebar = (key) => `<div class="col sitebar-in"><a class="brand" href="/">Assay</a><nav class="sections" id="sections" aria-label="Site">${NAV.map((k) => `<a href="${PAGES[k][0]}"${k === key || (k === 'paper' && PAPER.includes(key)) ? ' aria-current="page"' : ''}>${PAGES[k][1]}</a>`).join('')}<a href="${GH}">GitHub</a><a href="${NPM}">npm</a></nav>${THEME_BTN}${MENU_BTN}</div>`;
+const MARK = readFileSync(join(src, 'favicon.svg'), 'utf8').trim().replace('<svg xmlns="http://www.w3.org/2000/svg"', '<svg class="brand-mark" aria-hidden="true"');
+const sitebar = (key) => `<div class="col sitebar-in"><a class="brand" href="/">${MARK}Assay</a><nav class="sections" id="sections" aria-label="Site">${NAV.map((k) => `<a href="${PAGES[k][0]}"${k === key || (k === 'paper' && PAPER.includes(key)) ? ' aria-current="page"' : ''}>${PAGES[k][1]}</a>`).join('')}<a href="${GH}">GitHub</a><a href="${NPM}">npm</a></nav>${THEME_BTN}${MENU_BTN}</div>`;
 const FOOT_GROUPS = [
   ['Use it', [['/cases/', 'When AI made things up'], ['/try/', 'Try it in your browser'], ['/start/', 'Get started'], ['/checks/', 'Reference']]],
   ['Trust', [['/evidence/', 'What counts as evidence'], ['/paper/', 'Technical paper'], ['/limits/', 'Limits'], ['/self-healing/', 'Self-healing'], ['/security/', 'Security'], ['/disclaimer/', 'Disclaimer']]],
@@ -321,11 +322,11 @@ const FOOT_GROUPS = [
 ];
 const foot = `<footer class="site-foot">
   <div class="col foot-cols">
-    <div><div class="mark">Assay</div><p>Checks AI-written text against evidence: citations, quotes, figures, statistics and sources, and says what it compared them against.</p><p class="foot-labs">Assay is an <a href="https://labs.extrafemi.com/">Extrafemi Labs</a> build.</p><p class="foot-home"><a href="/">Back to the home page</a></p></div>
+    <div><div class="mark">Assay</div><p>Checks AI-written text against evidence: citations, quotes, figures, statistics and sources, and says what it compared them against.</p><p class="foot-labs">A build by <a href="https://labs.extrafemi.com/"><img class="foot-lockup on-light" src="/extrafemi-labs-lockup-light.png" width="827" height="139" alt="Extrafemi Labs"><img class="foot-lockup on-dark" src="/extrafemi-labs-lockup-dark.png" width="827" height="139" alt="Extrafemi Labs"></a></p><p class="foot-home"><a href="/">Back to the home page</a></p></div>
     ${FOOT_GROUPS.map(([title, links]) => `<nav aria-label="${title}"><h3>${title}</h3><ul>${links.map(([h, t]) => `<li><a href="${h}">${t}</a></li>`).join('')}</ul></nav>`).join('\n    ')}
   </div>
   <div class="col foot-base">
-    <p>Assay ${esc(pkg.version)} · MIT licence. Newsreader and Inter are set in the SIL Open Font Licence and are served from this site.</p>
+    <p>Assay ${esc(pkg.version)} · MIT licence. Figtree and Inter are set in the SIL Open Font Licence and are served from this site.</p>
     <p>© 2026 Extrafemi Labs · No cookies, no tracking. Your light or dark choice, and the demo’s count of what it caught for you, are kept in your browser, nowhere else. Results can be wrong: <a href="/disclaimer/">read the disclaimer</a>.</p>
   </div>
 </footer>`;
@@ -382,8 +383,8 @@ function page({ path, key, title: t0, desc: d0, body, scripts = '', noindex = fa
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(desc)}">
-<meta name="theme-color" content="#faf9f5" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#141413" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f3f8f2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0d1715" media="(prefers-color-scheme: dark)">
 <link rel="canonical" href="${url}">
 <meta property="og:type" content="${path === '/paper/' ? 'article' : 'website'}"><meta property="og:url" content="${url}"><meta property="og:site_name" content="Assay"><meta property="og:locale" content="en">
 <meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}">
@@ -392,8 +393,7 @@ function page({ path, key, title: t0, desc: d0, body, scripts = '', noindex = fa
 <meta name="author" content="Extrafemi Labs">
 <meta name="robots" content="${noindex ? 'noindex' : 'index,follow,max-image-preview:large'}">
 ${ld}<link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="preload" href="/fonts/newsreader-latin-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="/fonts/inter-latin-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/figtree-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/fonts/fonts.css">
 <link rel="stylesheet" href="/style.css?v=${V8}">
 <script src="/theme.js?v=${V8}"></script>
@@ -447,13 +447,21 @@ const CHECK_CARDS = [
 ];
 const COUNT0 = publicView(emptyTotals(0));
 const COUNT_BAR = (() => { const t = Math.max(1, COUNT0.ok + COUNT0.check + COUNT0.failed); return [COUNT0.ok, COUNT0.check, COUNT0.failed].map((n) => Math.round((n / t) * 1000) / 10); })();
+// The panel beside the headline is what the guard check really returns for this draft, run at build time.
+const HERO_DRAFT = 'Bongomin and Ntayi report that trust mediates the link between mobile money use and financial inclusion. The World Bank names affordability as a main constraint.';
+const HERO_FOUND = (await lib('guard.js')).findUntagged(HERO_DRAFT);
+assert.equal(HERO_FOUND.length, 2, 'the home page panel expects two named sources');
+const HERO_DEMO = `<div class="demo"><p class="label">A draft, checked</p><p class="draft">${HERO_FOUND.reduce((t, n) => t.replace(n, `<mark>${n}</mark>`), esc(HERO_DRAFT))}</p>`
+  + `<p class="count">${HERO_FOUND.length} sources named, no link given</p><ul>${HERO_FOUND.map((n) => `<li>${esc(n)}</li>`).join('')}</ul><p class="hint">Assay flags them. You find the source, or cut the claim.</p></div>`;
 const home = `<main id="main">
 <section class="col hero">
+<div class="hero-grid"><div class="hero-text">
 <p class="tag">Free and open source · MIT</p>
-<h1>AI writes with total confidence. Sometimes it makes things up.</h1>
+<h1>AI writes with total confidence. <em>Sometimes it makes things up.</em></h1>
 <p class="lede">Assay reads what the AI wrote and tells you which citations and sources are not real, which quotes are not in the source, and which numbers or statistics nobody gave it or got wrong. It works on research, reports, news and company figures alike. You decide what to publish.</p>
 <div class="actions"><a class="pill solid" href="/try/">Try it now</a><a class="pill" href="/start/">Add it to your app</a></div>
 <p class="tag">The checks that use your own text run in your browser and send nothing anywhere.</p>
+</div>${HERO_DEMO}</div>
 </section>
 <section class="band" id="checks"><div class="col">
 <div class="sec-head"><div><h2>${COUNT_WORD} checks, each for one job</h2>
@@ -699,7 +707,6 @@ const tool = (id, title, intro, fields, run) => `<section class="tool" id="${id}
 const field = (id, label, value, rows = 4) => `<div><label for="${id}">${label}</label><textarea id="${id}" rows="${rows}" spellcheck="false">${esc(value)}</textarea></div>`;
 const tryPage = `<main class="col page" id="main"><h1>Try the offline checks</h1>
 <p class="lede">These run in your browser, with the same code as the package. Nothing you type leaves this page: its security policy does not allow it to make a request at all.</p>
-<div class="picker"><label for="pick">Choose a check</label><select id="pick"><option value="t-quotes">Quotes: is this quote really in the source?</option><option value="t-figures">Figures: did I make up a number?</option><option value="t-grounding">Grounding: does every number trace to an approved fact?</option></select></div>
 <p class="caught" id="caught" hidden><span>Fake or unsupported things caught here, on this device: <strong id="caught-n">0</strong></span><button type="button" class="linkbtn" id="caught-reset">Reset</button><small>Counted when you finish editing a box. Kept in this browser only and never sent anywhere: this page cannot make a request.</small></p>
 <div class="tools" id="tools">
 ${tool('t-quotes', 'Quotes', 'Is each quote really in the source text? One quote per line.', field('q-source', 'Source text', posting, 4) + field('q-quotes', 'Quotes to check', 'We offer visa sponsorship for this role\nRelocation is available for all staff', 3))}
@@ -887,7 +894,7 @@ put('security', page({ path: '/security/', key: 'security', title: 'Security · 
 put('changelog', page({ path: '/changelog/', key: 'changelog', title: 'Changelog · Assay', desc: 'What changed in each Assay release.', body: changelogPage }));
 put('404', page({ path: '404', key: '', title: 'Not found · Assay', desc: 'Page not found.', body: notFound, noindex: true }));
 
-for (const f of ['theme.js', 'menu.js', 'demo.js', 'anim.js', 'counter.js', 'favicon.svg', '_headers', 'robots.txt', 'assay-share-card-1200x630.png']) copyFileSync(join(src, f), join(out, f));
+for (const f of ['theme.js', 'menu.js', 'demo.js', 'anim.js', 'counter.js', 'favicon.svg', 'extrafemi-labs-lockup-light.png', 'extrafemi-labs-lockup-dark.png', '_headers', 'robots.txt', 'assay-share-card-1200x630.png']) copyFileSync(join(src, f), join(out, f));
 writeFileSync(join(out, 'style.css'), readFileSync(join(src, 'style.css'), 'utf8') + '\n' + animCss);
 cpSync(join(src, 'fonts'), join(out, 'fonts'), { recursive: true });
 
