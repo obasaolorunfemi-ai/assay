@@ -184,9 +184,11 @@ import { citationRules, stripToolCalls, isAnswer, findUntagged, claimsBeforeTags
 const system = `${yourPrompt}\n\n${citationRules({ tools: false })}`;   // the tag format Assay reads, and no inventing
 if (!isAnswer(reply)) { /* it only pretended to search: ask again, or ask another model */ }
 const text = stripToolCalls(reply);
-findUntagged(text);        // ['Okonkwo, 2021']: named with no tag, so no check will see it
+findUntagged(text);        // ['Bongomin and Ntayi']: authors named with no tag, so no check sees them and there is no link
 for (const { claim } of claimsBeforeTags(text)) await values.check(claim);   // a live link can carry a wrong number
 ```
+
+`findUntagged` sees "(Okonkwo, 2021)", "Bongomin and Ntayi report that…", "Suri et al.", "a study by Munyegera" and "Stiglitz argues that…", and leaves out authors a tag already names. It reads patterns, not meaning: one author named with a plain verb ("Suri finds") passes, and so can an organisation named as a source. Show what it returns to the reader, and look for the paper (`searchPapers`) rather than letting the sentence stand bare.
 
 `claimsBeforeTags` needs a country, a year and a figure in the sentence, and guesses none of them. It knows Nigeria, Ghana, Kenya, South Africa and Egypt; pass `places` for more.
 

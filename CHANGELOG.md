@@ -2,6 +2,10 @@
 
 Versions before 1.0 may change between minor releases; each change that could break a caller is marked **breaking**.
 
+## Unreleased
+
+- **Fixed: `findUntagged` missed authors named without a year.** "Bongomin and Ntayi report that trust mediates…" passed with no warning and no link. Two or more names with a verb, "et al.", "according to X and Y", "a study by X" and "X argues that" are now found, and authors a tag in the same text names are left out.
+
 ## 0.10.0
 
 - **Fixed: citation tags whose fields are split by `|` are now read.** `[Author, 2019, "Title" | Journal | URL: …]` came out with the journal and link inside the author's name, and an approximate tag written `[CITATION, approximate: …]` was not recognised as approximate. The em dash form works as before.

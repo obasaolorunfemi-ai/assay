@@ -48,6 +48,30 @@ describe('references named without a tag', () => {
     const t = `Firms grow slowly (Okonkwo, 2021). Adeyemi et al. (2022) agree, as do Mensah and Ibe (2020). Lagos (2021) grew. [Rose, 1985, "Sick individuals" | IJE | URL: ${doi}]`;
     expect(findUntagged(t)).toEqual(['Okonkwo, 2021', 'Adeyemi et al. (2022)', 'Mensah and Ibe (2020)']);
   });
+  it('are found when they are named with no year', () => {
+    const cases: Array<[string, string]> = [
+      ['Bongomin and Ntayi report that trust mediates the link between mobile money use and financial inclusion.', 'Bongomin and Ntayi'],
+      ['However, Aker and Mbiti find that phones cut search costs.', 'Aker and Mbiti'],
+      ['Jack, Suri and Townsend found that M-Pesa smooths risk.', 'Jack, Suri and Townsend'],
+      ['Suri et al. show large effects.', 'Suri et al.'],
+      ['According to Demirguc-Kunt and Klapper, access rose.', 'Demirguc-Kunt and Klapper'],
+      ['A study by Munyegera reaches the same result.', 'Munyegera'],
+      ['Stiglitz argues that information is costly.', 'Stiglitz'],
+    ];
+    for (const [text, who] of cases) expect([text, findUntagged(text)]).toEqual([text, [who]]);
+  });
+  it('are not seen in ordinary prose', () => {
+    for (const text of [
+      'Nigeria and Ghana report that inflation fell.', 'Supply and Demand show the same pattern.', 'Lagos argues for more buses.', 'Whetstone argues back through five stages.',
+      'IAI argues that bracketing is impossible.', 'Economists and researchers note that costs fell.', 'Both find the same thing.', 'Released Dec 2026, under RFC 1918.',
+      'The Central Bank of Nigeria reported that cash use fell in January and February.',
+    ]) expect([text, findUntagged(text)]).toEqual([text, []]);
+  });
+  it('are left out when a tag in the same text names them', () => {
+    const tag = `[Bongomin & Ntayi, 2019, "Trust and financial inclusion" | Journal | URL: ${doi}]`;
+    expect(findUntagged(`Bongomin and Ntayi report that trust matters ${tag}. Ntayi argues that it does.`)).toEqual([]);
+    expect(findUntagged(`Bongomin and Okello report that trust matters ${tag}.`)).toEqual(['Bongomin and Okello']);
+  });
   it('stops at the number asked for', () => {
     expect(findUntagged('(Eze, 2019; Bello, 2020) (Obi, 2018).', { max: 2 })).toHaveLength(2);
   });
@@ -78,7 +102,7 @@ describe('the figure in front of a tag', () => {
 describe('hostile text', () => {
   it('stays fast on a megabyte of openings', () => {
     const start = Date.now();
-    for (const piece of ['<search ', '(Aaaa', 'Aaaa et al ', '[', '$1,', '<   ']) {
+    for (const piece of ['<search ', '(Aaaa', 'Aaaa et al ', '[', '$1,', '<   ', 'Aaaa, ', 'Aaaa and ', 'according to ', 'Aaaa and Bbbb report ']) {
       const t = piece.repeat(Math.ceil(1_000_000 / piece.length));
       stripToolCalls(t); findUntagged(t); claimsBeforeTags(t);
     }
