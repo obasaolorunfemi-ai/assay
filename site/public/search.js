@@ -60,6 +60,12 @@
     for (const b of bands) b.hidden = Boolean(words.length) && [...b.querySelectorAll('[data-item]')].every((i) => i.hidden);
     count.textContent = !words.length ? '' : shown ? `${shown} of ${items.length} ${box.dataset.noun} match` : `Nothing matches “${input.value.trim()}”.`;
     mark(words);
+    // Searching from far down the page: bring the first result up to just under the box.
+    const first = words.length ? items.find((i) => !i.hidden) : null;
+    if (first) {
+      const top = first.getBoundingClientRect().top;
+      if (top < box.getBoundingClientRect().bottom - 8 || top > innerHeight * 0.8) first.scrollIntoView({ block: 'start', behavior: 'instant' });
+    }
   };
 
   let t;
