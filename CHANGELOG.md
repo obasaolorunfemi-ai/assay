@@ -2,6 +2,12 @@
 
 Versions before 1.0 may change between minor releases; each change that could break a caller is marked **breaking**.
 
+## Unreleased
+
+- **`findUntagged` gives an organisation its whole name.** "Boston Consulting Group argues that…" came back as "Group", and "The World Bank argues that…" as "Bank".
+- **More verbs are read.** "Bongomin and Ntayi say / said / warn / name / identify / rank…" and "World Bank demonstrates / projects / supports / documents that…" passed with no warning. Verbs people also use in ordinary talk count only before "that".
+- New: `findUntaggedSources` in `/guard` returns each name with its `kind`: `authors`, `organisation` or `unnamed`.
+
 ## 0.11.0
 
 - **`findUntagged` now finds sources that are not authors.** An organisation that states something ("McKinsey found…", "the World Bank names…", "according to the Central Bank of Nigeria") and an unnamed study ("research shows", "a 2021 report found") passed with no warning. They are left out where the sentence carries a tag or is a question. New option `organisations` adds names. Expect more hits than before.
