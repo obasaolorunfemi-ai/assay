@@ -64,8 +64,33 @@ describe('references named without a tag', () => {
     for (const text of [
       'Nigeria and Ghana report that inflation fell.', 'Supply and Demand show the same pattern.', 'Lagos argues for more buses.', 'Whetstone argues back through five stages.',
       'IAI argues that bracketing is impossible.', 'Economists and researchers note that costs fell.', 'Both find the same thing.', 'Released Dec 2026, under RFC 1918.',
-      'The Central Bank of Nigeria reported that cash use fell in January and February.',
     ]) expect([text, findUntagged(text)]).toEqual([text, []]);
+  });
+  it('are found when an organisation or nobody in particular is named', () => {
+    const cases: Array<[string, string[]]> = [
+      ['One study supports you: Bongomin and Ntayi report that trust mediates the link between mobile money use and financial inclusion. But the World Bank names affordability as a main constraint on internet use across Africa.', ['Bongomin and Ntayi', 'World Bank']],
+      ['McKinsey found that 60% of firms struggle with credit.', ['McKinsey']],
+      ["The World Bank's 2021 Findex shows 45% access.", ['World Bank']],
+      ['According to the Central Bank of Nigeria, inclusion reached 64%.', ['Central Bank of Nigeria']],
+      ['The Lagos Remittance Institute said fees doubled.', ['Lagos Remittance Institute']],
+      ['Research shows most people distrust agents.', ['Research shows']],
+      ['A 2021 report found that fees rose.', ['A 2021 report found']],
+      ['One study supports you.', ['One study supports']],
+      ['Studies show hubs fail. [Logical inference | no citation required]', ['Studies show']],
+    ];
+    for (const [text, want] of cases) expect([text, findUntagged(text)]).toEqual([text, want]);
+    expect(findUntagged('Moniepoint found that agents matter.', { organisations: ['Moniepoint'] })).toEqual(['Moniepoint']);
+  });
+  it('leaves organisations and studies alone where nothing is claimed or a tag is given', () => {
+    for (const text of [
+      'What evidence would change your mind about that?', 'Do you think the World Bank would say otherwise?', 'If research shows otherwise, would you move?', 'If research shows otherwise, move.',
+      'The research shows a narrower claim.', 'Your data shows the same.', 'According to your brief, the hub opens in May.', 'No study shows that.', 'The Commission said it would.', 'A real WHO report did that.', 'Drafts lean on “studies show” and "research shows".',
+      'The World Bank is a lender.', 'UNICEF supports schools.', 'A study you could run would show it.', 'Supply and demand show different things here.',
+      'The World Bank reports 64% inclusion. [World Bank, 2023, "Findex" | World Bank | URL: https://example.org/x]',
+      'Research shows agents matter [Aker, 2010, "Mobile phones" | JEP | URL: https://doi.org/10.1257/jep.24.3.207]. Then act.',
+    ]) expect([text, findUntagged(text)]).toEqual([text, []]);
+    const tag = '[Aker, 2010, "Mobile phones" | JEP | URL: https://doi.org/10.1257/jep.24.3.207]';
+    expect(findUntagged(`Research shows agents matter. ${tag} McKinsey found the same.`)).toEqual(['McKinsey']);
   });
   it('are left out when a tag in the same text names them', () => {
     const tag = `[Bongomin & Ntayi, 2019, "Trust and financial inclusion" | Journal | URL: ${doi}]`;
@@ -102,7 +127,7 @@ describe('the figure in front of a tag', () => {
 describe('hostile text', () => {
   it('stays fast on a megabyte of openings', () => {
     const start = Date.now();
-    for (const piece of ['<search ', '(Aaaa', 'Aaaa et al ', '[', '$1,', '<   ', 'Aaaa, ', 'Aaaa and ', 'according to ', 'Aaaa and Bbbb report ']) {
+    for (const piece of ['<search ', '(Aaaa', 'Aaaa et al ', '[', '$1,', '<   ', 'Aaaa, ', 'Aaaa and ', 'according to ', 'Aaaa and Bbbb report ', 'Aaaa ', 'Aaaa of ', 'World Bank ', 'a study from ', '. A ']) {
       const t = piece.repeat(Math.ceil(1_000_000 / piece.length));
       stripToolCalls(t); findUntagged(t); claimsBeforeTags(t);
     }
