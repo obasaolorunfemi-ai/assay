@@ -106,6 +106,10 @@
       "types": "./dist/research.d.ts",
       "import": "./dist/research.js"
     },
+    "./official": {
+      "types": "./dist/official.d.ts",
+      "import": "./dist/official.js"
+    },
     "./errorlog": {
       "types": "./dist/errorlog.d.ts",
       "import": "./dist/errorlog.js"

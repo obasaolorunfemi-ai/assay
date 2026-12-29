@@ -22,6 +22,7 @@ entry point, and you use only the ones your scenario needs.
 | **grounding** | a list of approved claims: does every figure in a draft trace to one, and match it? | **no** | `@extrafemi-ai/assay/grounding` |
 | **guard** | the model's own text: pretend tool calls, references named without a tag, and the figure stated in front of each tag; and the citation rules for your prompt | **no** | `@extrafemi-ai/assay/guard` |
 | **research** | OpenAlex and Europe PMC: real papers to put in front of the model before it answers | yes | `@extrafemi-ai/assay/research` |
+| **official** | World Bank documents, SEC filings and Guardian articles, for citations that name them: only an exact record counts | yes | `@extrafemi-ai/assay/official` |
 | **links** | the live web: is the page there? (server-side only) | yes | `@extrafemi-ai/assay/links` |
 | **values** | a source's own data (World Bank, IMF, Eurostat, Our World in Data, ILOSTAT, WHO, any statistics service you add, or figures you seeded): does the number match, for that year? | yes | `@extrafemi-ai/assay/values` |
 | **support** | a source text you supply: does it actually *back* this sentence? (you supply the model that judges; Assay verifies its evidence) | **no** (your judge may) | `@extrafemi-ai/assay/support` |
@@ -200,6 +201,31 @@ const assay = createAssay({ sources: [searchSource(found), ...defaultSources] })
 ```
 
 Retracted papers and papers with no abstract are left out. `how: 'none'` means the search found nothing, which is not proof that nothing exists; `'failed'` means it could not look. This sends the claim (up to 500 characters) to OpenAlex, or key words from it to Europe PMC, so do not use it on confidential text.
+
+## Official records
+
+For citations of a World Bank report, an SEC filing or a Guardian article, which academic indexes hold badly or not at all. Opt in:
+
+```ts
+import { createAssay, defaultSources } from '@extrafemi-ai/assay';
+import { officialSources } from '@extrafemi-ai/assay/official';
+
+const assay = createAssay({
+  sources: [...officialSources, ...defaultSources],
+  mailto: 'you@yourorg.org',        // SEC asks automated callers for a contact: it goes in the User-Agent
+  keys: { guardian: '…' },          // a free key from the Guardian's open platform
+});
+```
+
+A record counts only when it **is** the thing cited. Something alike is not a match:
+
+| Source | Asked about | Counts as found when |
+|---|---|---|
+| World Bank documents | a citation whose authors are all the World Bank or IFC | the whole title is the same and the year is within one |
+| SEC EDGAR | a citation naming a filing form (10-K, 10-Q, 8-K, 20-F, 40-F, 6-K, S-1, DEF 14A) and SEC, EDGAR or sec.gov | the company by its exact name filed that form for that year, and the title says nothing more than that |
+| The Guardian | a citation of The Guardian (UK) | the headline is the same, in that year, and a named writer is on the byline |
+
+**Their records settle it.** Such a citation is not also put to the academic indexes, which match on a similar title, or on a title without its subtitle, and would pass an invented one. What the records cannot settle is `unavailable`, never `found`: a company not on SEC's current list (delisted or private), a filing title that claims more than the list shows, no Guardian key, or the service not answering (the World Bank's search sometimes does not). A report the World Bank's search does not hold under that exact title is `notfound`. SEC is server-side only.
 
 ## Gate
 
@@ -608,7 +634,7 @@ Read this before you trust a green tick.
 
 Only the author names, title, year and link of each citation are sent, never the surrounding text. They go to: CrossRef,
 OpenAlex, Open Library, doi.org, DataCite and PubMed (the last three only when a link calls for them). Nothing is sent anywhere else,
-and nothing is logged. That is the citation check. The research search, if you call it, sends the claim itself to OpenAlex, or key words from it to Europe PMC.
+and nothing is logged. That is the citation check. The research search, if you call it, sends the claim itself to OpenAlex, or key words from it to Europe PMC. The official sources, if you add them, send the cited title to the World Bank, the headline and year to the Guardian, and ask SEC for its company list and a company's filings, with your contact address.
 
 ## Origin
 
@@ -639,7 +665,7 @@ of this repository. Say what you found, how to reproduce it, and which version. 
 - **Small.** Read it before you depend on it.
 - **Pinned build.** Third-party GitHub Actions are pinned to a commit; Dependabot proposes updates.
 - **Your keys stay yours.** An OpenAlex key is sent to OpenAlex only. Your `mailto` is sent to CrossRef and OpenAlex only.
-- **No logging, no telemetry.** Citations, the text around them and results are never stored or sent anywhere but the sources named in the README. The default cache is in memory. The research search (`@extrafemi-ai/assay/research`), if you call it, sends the claim to OpenAlex, or key words from it to Europe PMC. An error log (`@extrafemi-ai/assay/errorlog`), if you create one, holds the text of what was caught, in memory, and passes it only to the function you give it. The one exception to sending nothing is opt-in: `shareTally` / `startSharing` (`@extrafemi-ai/assay/share`) send a handful of counts to the public counter, but only if your code calls them. They send numbers per check, never text, and nothing in Assay calls them for you.
+- **No logging, no telemetry.** Citations, the text around them and results are never stored or sent anywhere but the sources named in the README. The default cache is in memory. The research search (`@extrafemi-ai/assay/research`), if you call it, sends the claim to OpenAlex, or key words from it to Europe PMC. The official sources (`@extrafemi-ai/assay/official`), if you add them, send titles to the World Bank and the Guardian, and ask SEC for a company's filings with your contact address in the User-Agent. An error log (`@extrafemi-ai/assay/errorlog`), if you create one, holds the text of what was caught, in memory, and passes it only to the function you give it. The one exception to sending nothing is opt-in: `shareTally` / `startSharing` (`@extrafemi-ai/assay/share`) send a handful of counts to the public counter, but only if your code calls them. They send numbers per check, never text, and nothing in Assay calls them for you.
 
 ## How it is published
 

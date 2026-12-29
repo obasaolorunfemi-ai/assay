@@ -66,7 +66,7 @@ export async function failedSelfTest(sources: SearchSource[], ctx: Ctx, force = 
     let p = ctx.probes.get(src.name);
     if (!p) {
       p = (async () => {
-        const r = await src.search({ title: canary.title, surname: canary.surname }, ctx.http, { mailto: ctx.mailto, keys: ctx.keys });
+        const r = await src.search({ title: canary.title, surname: canary.surname, authors: canary.by, year: canary.year, venue: canary.venue }, ctx.http, { mailto: ctx.mailto, keys: ctx.keys });
         if (!r.ok) { ctx.health.failure(src.name, r.problem ?? 'self-test could not run', r.retryAfterMs); return false; }
         const want = canary.authors.map(nameKey);
         const found = r.candidates.some((cand) => titleSimilarity(canary.title, cand.title) >= TITLE_EXACT_THRESHOLD && want.some((w) => cand.authors.some((a) => nameKey(a).includes(w) || w.includes(nameKey(a)))));
@@ -93,19 +93,23 @@ async function core(c: Citation, ctx: Ctx): Promise<{ core: Core; searched: stri
   const problems: string[] = [];
   const answered: SearchSource[] = [];
   const searched: string[] = [];
-  for (const src of ctx.sources) {
+  // An organisation's own records settle a citation of its work. The academic indexes are not then asked: they match on a similar title, or on the title
+  // without its subtitle, and would pass an invented one.
+  const own = ctx.sources.filter((s) => s.applies?.(c));
+  for (const src of own.length ? own : ctx.sources.filter((s) => !s.applies)) {
     if (bestSim >= TITLE_MATCH_THRESHOLD) break;
     searched.push(src.name);
     // A source that is being left alone (down, or throttled until later) is not asked. That is not "no match" either.
     if (!ctx.health.allow(src.name)) { problems.push(`${src.name} is being given time to recover`); continue; }
-    const r = await src.search({ title: c.title, surname: raw[0] || '' }, ctx.http, { mailto: ctx.mailto, keys: ctx.keys });
+    const r = await src.search({ title: c.title, surname: raw[0] || '', authors: c.authors, year: c.year, venue: c.venue }, ctx.http, { mailto: ctx.mailto, keys: ctx.keys });
     if (!r.ok) { ctx.health.failure(src.name, r.problem ?? 'did not answer', r.retryAfterMs); problems.push(`${src.name}: ${r.problem ?? 'did not answer'}`); continue; }
     ctx.health.success(src.name);
+    if (r.cannotTell) { problems.push(`${src.name}: ${r.cannotTell}`); continue; }
     anyOk = true; answered.push(src);
     for (const cand of r.candidates) {
       const matched = countAuthorMatches(surnames, cand.authors, src.authorMode ?? 'display');
       if (matched > 0) authorSeen = true;
-      const sim = titleSimilarity(c.title, cand.title);
+      const sim = cand.identical ? 1 : titleSimilarity(c.title, cand.title);
       if (sim < TITLE_MATCH_THRESHOLD || matched < required) continue;
       // Equal titles (a reprint, a working-paper version): the one whose year is nearest the cited year wins.
       const tie = best !== null && Math.abs(sim - bestSim) < 1e-9 && yearGap(cand, c) < yearGap(best, c);
@@ -183,7 +187,9 @@ async function verifyApproximate(c: Citation, ctx: Ctx): Promise<{ core: Core; s
 
 /** Checks one citation. Never throws: a source that fails is "unavailable", and an unreadable citation is "skip". */
 export async function verifyCitation(c: Citation, ctx: Ctx): Promise<Verdict> {
-  const key = cacheKey(c);
+  // A source that speaks only to some citations reads their venue, so an answer it took part in is kept apart from one it did not.
+  const special = ctx.sources.filter((s) => s.applies?.(c));
+  const key = cacheKey(c) + (special.length ? '|' + special.map((s) => s.name).join('+') + '|' + (c.venue || '').toLowerCase().slice(0, 80) : '');
   let entry: Entry | undefined;
   try { const raw = (await ctx.cache.get(key)) as Entry | undefined; if (raw && typeof raw === 'object' && typeof raw.at === 'number' && raw.core && typeof raw.core.status === 'string') entry = raw; } catch { /* a cache that cannot be read is a miss */ }
   const fresh = entry && ctx.now() - entry.at < ctx.cacheTtlMs;
