@@ -42,8 +42,8 @@ export function isAnswer(text: string, minChars = 20): boolean {
 
 // A false alarm on "(Lagos, 2021)" teaches people to ignore the warning, so words that are not surnames are left out.
 const NOT_SURNAMES = new Set(('january february march april may june july august september october november december q1 q2 q3 q4 fy h1 h2 since in by from until around circa ca '
-  + 'nigeria lagos abuja kano ghana accra kenya nairobi africa west east south north europe asia america usa uk eu un who imf cbn nbs covid figure table fig see eg ie cf vs').split(' '));
-const NAME = "[A-Z][\\p{L}'’\\-]{1,40}";
+  + 'nigeria lagos abuja kano ghana accra kenya nairobi africa west east south north europe asia america usa uk eu un who imf cbn nbs covid figure table fig see eg ie cf vs jan feb mar apr jun jul aug sep sept oct nov dec rfc').split(' '));
+const NAME = "\\p{Lu}[\\p{L}'’\\-]{1,40}";
 const YEAR = '(?:19|20)\\d{2}[a-z]?';
 const UNTAGGED = [
   new RegExp(`\\((${NAME})(?:,? (?:et al\\.?|&|and) ?(?:${NAME})?)?,? ${YEAR}[,;)]`, 'gu'), // (Okafor, 2021)  (Okafor & Bello, 2021)
@@ -53,23 +53,73 @@ const UNTAGGED = [
 ];
 const TAGS = /\[[^[\]]*\]/g;
 
-/** Author-and-year references written without a tag. A citation check reads only tags, so without this they pass in silence. It does not verify them. */
+/* The same, with no year: "Bongomin and Ntayi report that…", "Suri et al. find…", "a study by Aker". No year, so it takes two names, "et al.",
+   a verb that only a person takes, or words that say a work is meant. */
+const ET_AL = 'et al\\.?';
+const PAIR = `${NAME}(?:, ${NAME}){0,3},? (?:&|and) ${NAME}`;
+const AUTHORS = `(${NAME} ${ET_AL}|${PAIR})`;
+const VERB = '(?:report|find|show|argue|note|observe|conclude|suggest|demonstrate|establish|contend|posit|propose|claim|estimate|document|examine|point out|highlight|emphasi[sz]e|maintain)(?:s|d|ed|es)?|found|shown|studied';
+const BEFORE = '(?:[Aa]ccording to|(?:[Ss]tud(?:y|ies)|[Rr]esearch|[Ww]ork|[Pp]aper|[Ff]indings|[Aa]nalysis|[Ss]urvey) (?:by|of|from)|(?:[Ss]hown|[Rr]eported|[Aa]rgued|[Ff]ound|[Dd]ocumented) by)';
+const NARRATIVE = [
+  new RegExp(`(?<![\\p{L}\\p{N}])(${NAME} ${ET_AL})`, 'gu'),
+  new RegExp(`(?<![\\p{L}\\p{N}])(${PAIR})(?:['’]s? (?:study|research|work|paper|findings|analysis)| (?:(?:also|further|similarly|both|have|has) ){0,2}(?:${VERB})(?![\\p{L}]))`, 'gu'),
+  new RegExp(`(?<![\\p{L}\\p{N}])(\\p{Lu}\\p{Ll}[\\p{L}'’\\-]{0,39}) (?:(?:also|further|has) )?(?:argues|argued|contends|contended|posits|posited|theori[sz]es|theori[sz]ed) that(?![\\p{L}])`, 'gu'),
+  new RegExp(`(?<![\\p{L}\\p{N}])${BEFORE} ${AUTHORS}`, 'gu'),
+  new RegExp(`(?<![\\p{L}\\p{N}])(?:[Ss]tudy|[Rr]esearch|[Ww]ork|[Pp]aper) by (${NAME})(?![\\p{L}])(?! \\p{Lu})`, 'gu'),
+];
+// Words that open a sentence, or stand where a name would, and are not one.
+const NOT_NAMES = new Set(('however similarly moreover furthermore also but yet here indeed meanwhile finally first second both while although though since because if when as the a an this that these those it he she they we you i one some many most several each everyone nobody '
+  + 'economists researchers studies critics proponents banks governments ministers governors analysts experts officials data evidence research literature theory model government policy authors scholars others supply demand').split(' '));
+
+/** The surnames in "Aker, Jenny and Mbiti", without the words that only led into them. Empty when one of the rest is not a name. */
+function surnames(phrase: string): string[] {
+  const names = phrase.split(/,? (?:&|and) |, | et al\.?/).map((n) => n.trim()).filter(Boolean);
+  while (names.length && NOT_NAMES.has(names[0]!.toLowerCase())) names.shift();
+  return names.some((n) => NOT_SURNAMES.has(n.toLowerCase()) || NOT_NAMES.has(n.toLowerCase())) ? [] : names;
+}
+
+/**
+ * Authors named in the text with no tag: "(Okonkwo, 2021)", "Bongomin and Ntayi report that…", "Suri et al.". A citation check reads only tags, so
+ * without this they pass in silence, with no link for the reader to follow. It does not verify them. Authors that a tag in the same text names are left out.
+ */
 export function findUntagged(text: string, opts: { max?: number } = {}): string[] {
   const max = opts.max ?? 5;
-  const plain = String(text ?? '').replace(TAGS, ' ').replace(/https?:\/\/\S+/g, ' ');
-  const found: string[] = [];
+  const src = String(text ?? '');
+  const tagged = parseCitations(src).map((c) => ({ authors: c.authors.toLowerCase(), year: c.year }));
+  const covered = (names: string[], year?: string) => tagged.length > 0 && tagged.some((t) => names.every((n) => t.authors.includes(n.toLowerCase())) && (!year || t.year.slice(0, 4) === year));
+  const plain = src.replace(TAGS, ' ').replace(/https?:\/\/\S+/g, ' ');
+  const found: Array<{ at: number; end: number; hit: string }> = [];
+  const taken = (at: number, end: number) => found.some((f) => at < f.end && end > f.at);
   const seen = new Set<string>();
+  const add = (at: number, hit: string) => {
+    const key = hit.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+    if (!seen.has(key)) { seen.add(key); found.push({ at, end: at + hit.length, hit }); }
+  };
+  // No pattern needs to give more than `max`, which also keeps hostile text quick.
   for (const re of UNTAGGED) {
+    const before = found.length;
     for (const m of plain.matchAll(re)) {
-      if (found.length >= max) return found;
+      if (found.length - before >= max) break;
       if (NOT_SURNAMES.has(m[1]!.toLowerCase())) continue;
       let hit = m[0].replace(/^[\s(;]+|[\s,;)]{1,5}$/g, '');
       if (hit.split('(').length > hit.split(')').length) hit += ')';
-      const key = hit.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-      if (!seen.has(key)) { seen.add(key); found.push(hit); }
+      const year = hit.match(/(?:19|20)\d{2}/)?.[0];
+      if (!covered([m[1]!], year)) add(m.index! + m[0].indexOf(m[1]!), hit);
     }
   }
-  return found;
+  for (const re of NARRATIVE) {
+    const before = found.length;
+    for (const m of plain.matchAll(re)) {
+      if (found.length - before >= max) break;
+      const names = surnames(m[1]!);
+      if (!names.length) continue;
+      let hit = m[1]!.slice(m[1]!.indexOf(names[0]!));
+      if (/ et al$/.test(hit)) hit += '.';
+      const at = m.index! + m[0].indexOf(hit.replace(/\.$/, ''));
+      if (!taken(at, at + hit.length) && !covered(names)) add(at, hit);
+    }
+  }
+  return found.sort((x, y) => x.at - y.at).slice(0, max).map((f) => f.hit);
 }
 
 const PLACES: Record<string, string> = {
