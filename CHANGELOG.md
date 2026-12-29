@@ -2,6 +2,12 @@
 
 Versions before 1.0 may change between minor releases; each change that could break a caller is marked **breaking**.
 
+## Unreleased
+
+- **Fixed: citation tags whose fields are split by `|` are now read.** `[Author, 2019, "Title" | Journal | URL: …]` came out with the journal and link inside the author's name, and an approximate tag written `[CITATION, approximate: …]` was not recognised as approximate. The em dash form works as before.
+- **New: `@extrafemi-ai/assay/guard`.** The guardrails around a model, from Fieldstone and Whetstone: `citationRules` for the prompt, `stripToolCalls` and `isAnswer` for pretend tool calls, `findUntagged` for references named without a tag, and `claimsBeforeTags` for the figure stated in front of a tag.
+- **New: `@extrafemi-ai/assay/research`.** `searchPapers` finds real papers for a claim (retracted and abstract-less ones left out), `promptBlock` puts them in front of the model without links to garble, and `searchSource` lets the citation check match against them. It sends the claim to OpenAlex or Europe PMC.
+
 ## 0.9.0
 
 - **A tally now records what kind of error each caught item was, and on which day.** `byCheck.<check>.byKind` counts Assay's own words (`notfound`, `mismatch`, `missing`, `figure-mismatch`…) and `byDay` holds the same counts for each UTC date. Still numbers only; what `shareTally` sends is unchanged. Counts saved by earlier versions still `merge`.

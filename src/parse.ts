@@ -15,6 +15,8 @@ export function splitAuthors(a: string): string[] {
  *   [Author, Year, "Exact Title" — Publisher]                          a title and no link: still checked
  *   [CITATION — approximate: Author, years, topic — search: …]        an author's area, not one paper
  *
+ * Fields are separated by " | " or by an em dash (or "--").
+ *
  * `[Logical inference — …]` and any other bracket are not citations. Identical tags are returned once.
  */
 export function parseCitations(text: string): Citation[] {
@@ -26,7 +28,7 @@ export function parseCitations(text: string): Citation[] {
     const raw = m[1]!.trim();
     if (seen.has(raw)) continue;
     if (/^Logical inference/i.test(raw)) continue;
-    const approx = /^CITATION\s{0,20}—?\s{0,20}approximate/i.test(raw);
+    const approx = /^CITATION\s{0,20}[—,|:]?\s{0,20}approximate/i.test(raw);
     const urlMatch = raw.match(/https?:\/\/\S+/);
     const titled = /"[^"]{4,300}"/.test(raw) && /\b(19|20)\d{2}\b/.test(raw);
     if (!urlMatch && !approx && !titled) continue;
@@ -35,17 +37,17 @@ export function parseCitations(text: string): Citation[] {
     const tm = raw.match(/"([^"]{4,300})"/);
     const title = tm ? tm[1]!.trim() : '';
     const sans = tm ? raw.replace(tm[0], '') : raw;
-    const segments = sans.split(/—|--/).map((s) => s.trim()).filter(Boolean);
+    const segments = sans.split(/\s\|\s|—|--/).map((s) => s.trim()).filter(Boolean);
     const nonUrl = segments.filter((s) => !/^https?:\/\//.test(s) && !/^(search|url|doi)\s*:/i.test(s));
     let authorsAndYear = nonUrl[0] || '';
     let venue = nonUrl[1] || '';
-    if (approx) { authorsAndYear = (raw.match(/approximate:\s*([^—]+)/i) || [])[1] || raw; venue = ''; }
+    if (approx) { authorsAndYear = (raw.match(/approximate:\s*([^—|]+)/i) || [])[1] || raw; venue = ''; }
     const ym = authorsAndYear.match(/\b(19|20)\d{2}\b/);
     // An approximate tag can carry a year range ("Putnam, 1993-2002, social capital"): all of it goes, not just the first year.
     const cleaned = approx
       ? authorsAndYear.replace(/,?\s{0,20}\b(?:19|20)\d{2}(?:\s{0,20}[-–]\s{0,20}(?:19|20)?\d{2,4})?/g, '').replace(/\s{2,20}/g, ' ')
       : authorsAndYear.replace(/,?\s{0,20}\b(19|20)\d{2}\b/, '');
-    const authors = trimBy(cleaned.replace(/^CITATION\s{0,20}—?\s{0,20}approximate:?\s{0,20}/i, ''), (c) => c === ',' || /\s/.test(c)) || 'Unknown';
+    const authors = trimBy(cleaned.replace(/^CITATION\s{0,20}[—,|:]?\s{0,20}approximate:?\s{0,20}/i, ''), (c) => c === ',' || /\s/.test(c)) || 'Unknown';
     out.push({
       raw, tag: m[0], authors, year: ym ? ym[0] : 'n.d.', title, venue: venue.trim(), url: urlMatch ? urlMatch[0] : '',
       tier: approx ? 'approximate' : urlMatch && !/search:/i.test(raw) ? 'link' : 'search',

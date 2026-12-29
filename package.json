@@ -98,6 +98,14 @@
       "types": "./dist/legal.d.ts",
       "import": "./dist/legal.js"
     },
+    "./guard": {
+      "types": "./dist/guard.d.ts",
+      "import": "./dist/guard.js"
+    },
+    "./research": {
+      "types": "./dist/research.d.ts",
+      "import": "./dist/research.js"
+    },
     "./errorlog": {
       "types": "./dist/errorlog.d.ts",
       "import": "./dist/errorlog.js"
