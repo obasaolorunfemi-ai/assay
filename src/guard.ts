@@ -58,7 +58,7 @@ const TAGS = /\[[^[\]]*\]/g;
 const ET_AL = 'et al\\.?';
 const PAIR = `${NAME}(?:, ${NAME}){0,3},? (?:&|and) ${NAME}`;
 const AUTHORS = `(${NAME} ${ET_AL}|${PAIR})`;
-const VERB = '(?:report|find|show|argue|note|observe|conclude|suggest|demonstrate|establish|contend|posit|propose|claim|estimate|document|examine|point out|highlight|emphasi[sz]e|maintain)(?:s|d|ed|es)?|found|shown|studied';
+const VERB = '(?:report|find|show|argue|note|observe|conclude|suggest|demonstrate|establish|contend|posit|propose|claim|estimate|document|examine|point out|highlight|emphasi[sz]e|maintain)(?:s|d|ed|es)?|found|shown|studied|identif(?:y|ies|ied)|rank(?:s|ed)?|(?:say|says|said|warns?|warned|names?|named)(?= that(?![\\p{L}]))';
 const BEFORE = '(?:[Aa]ccording to|(?:[Ss]tud(?:y|ies)|[Rr]esearch|[Ww]ork|[Pp]aper|[Ff]indings|[Aa]nalysis|[Ss]urvey) (?:by|of|from)|(?:[Ss]hown|[Rr]eported|[Aa]rgued|[Ff]ound|[Dd]ocumented) by)';
 const NARRATIVE = [
   new RegExp(`(?<![\\p{L}\\p{N}])(${NAME} ${ET_AL})`, 'gu'),
@@ -82,8 +82,10 @@ function surnames(phrase: string): string[] {
 const BODIES = 'World Bank(?: Group)?|International Monetary Fund|IMF|National Bureau of Statistics|NBS|CBN|World Health Organi[sz]ation|WHO|United Nations|UNCTAD|UNDP|UNICEF|African Development Bank|AfDB|OECD|GSMA|EFInA|'
   + 'McKinsey|Boston Consulting Group|BCG|KPMG|PwC|Deloitte|Pew|Gallup|Afrobarometer|Gartner|Brookings|IFC|ILO';
 // Any body named like one: "Lagos Remittance Institute", "Ministry of Finance".
-const TITLED_BODY = `(?:${NAME} (?:(?:and|of|for) )?){1,4}(?:Institute|Bureau|Commission|Foundation|Observatory|Council|Agency)(?: (?:of|for) ${NAME}(?: ${NAME})?)?|(?:Central Bank|Ministry|University) of ${NAME}`;
-const STATES = 'reports|reported|finds?|found|shows?|showed|estimates?|estimated|says|said|warns|warned|notes|noted|concludes|concluded|argues|argued|observes|observed|suggests?|suggested|ranks|ranked|identifies|identified|names|named|projected|forecasts?|calculates|calculated|recommends|recommended|confirms|confirmed';
+const BODY_WORDS = 'Institute|Bureau|Commission|Foundation|Observatory|Council|Agency|Group|Bank|Association|Society|Company|Corporation|Fund|Centre|Center|Organi[sz]ation|Union|Authority|Alliance|Network';
+const BARE_BODY = new RegExp(`^(?:${BODY_WORDS})(?![\\p{L}])`, 'u');
+const TITLED_BODY = `(?:${NAME} (?:(?:and|of|for) )?){1,4}(?:${BODY_WORDS})(?: (?:of|for) ${NAME}(?: ${NAME})?)?|(?:Central Bank|Ministry|University) of ${NAME}`;
+const STATES = 'reports|reported|finds?|found|shows?|showed|estimates?|estimated|says|said|warns|warned|notes|noted|concludes|concluded|argues|argued|observes|observed|suggests?|suggested|ranks|ranked|identifies|identified|names|named|demonstrates?|demonstrated|contends?|contended|posits?|posited|say|warn|argue|(?:report|note|estimate|support|supports|supported|document|documents|documented)(?= that(?![\\p{L}]))|projects(?= (?:that(?![\\p{L}])|growth|inflation|[$₦£€]?\\d))|projected|forecasts?|calculates|calculated|recommends|recommended|confirms|confirmed';
 const OF_THEIRS = "(?:['’]s(?: [\\p{L}\\p{N}-]{1,20}){0,3}| (?:data|research|figures|surveys?|reports?|study|studies|estimates|analysis))?";
 const APPEAL = /(?<![\p{L}])((?:[Rr]esearch|[Ss]tudies|[Ss]urveys|[Ee]vidence) (?:shows?|suggests?|finds?|found|indicates?|confirms?|demonstrates?))(?![\p{L}])/gu;
 const UNNAMED = /(?<![\p{L}])((?:[Oo]ne|[Aa]n?|[Aa]nother|[Rr]ecent)(?: (?:19|20)\d{2})?(?: (?:recent|large|field|new|major))? (?:study|report|survey|paper|analysis)(?: (?:from|by|in|of|on) [^.,?!\n]{1,40}?)? (?:(?:has|have) )?(?:found|finds|shows|showed|supports|suggests|reports|reported|confirms|estimates|estimated|concluded|concludes))(?![\p{L}])/gu;
@@ -113,6 +115,12 @@ export interface UntaggedOptions {
   organisations?: string[];
 }
 
+export interface UntaggedSource {
+  name: string;
+  /** Who is named: people, an organisation, or nobody in particular ("research shows"). */
+  kind: 'authors' | 'organisation' | 'unnamed';
+}
+
 /**
  * Sources named in the text with no tag: authors ("(Okonkwo, 2021)", "Bongomin and Ntayi report that…", "Suri et al."), an organisation that found or names
  * something ("McKinsey found…"), or nobody in particular ("research shows", "a 2021 report found"). A citation check reads only tags, so without this they
@@ -120,6 +128,11 @@ export interface UntaggedOptions {
  * organisation or unnamed study in a sentence that carries a tag, or in a question.
  */
 export function findUntagged(text: string, opts: UntaggedOptions = {}): string[] {
+  return findUntaggedSources(text, opts).map((s) => s.name);
+}
+
+/** The same sources as `findUntagged`, each with who is named. */
+export function findUntaggedSources(text: string, opts: UntaggedOptions = {}): UntaggedSource[] {
   const max = opts.max ?? 5;
   const src = String(text ?? '');
   const citations = parseCitations(src);
@@ -128,12 +141,17 @@ export function findUntagged(text: string, opts: UntaggedOptions = {}): string[]
   // Tags and links are blanked, not removed, so that positions still line up with the text.
   const blank = (m: string) => ' '.repeat(m.length);
   const plain = src.replace(TAGS, blank).replace(/https?:\/\/\S+/g, blank);
-  const found: Array<{ at: number; end: number; hit: string }> = [];
+  const found: Array<{ at: number; end: number; hit: string; kind: UntaggedSource['kind'] }> = [];
+  const bodies = [BODIES, TITLED_BODY, ...(opts.organisations ?? []).filter(Boolean).map((o) => o.slice(0, 80).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))].join('|');
+  // "Bank argues that…" is the end of "World Bank": those are left to the organisation patterns, which give the whole name.
+  const endsBody = new RegExp(`(?<![\\p{L}\\p{N}])(?:${bodies})$`, 'u');
+  const startsBody = new RegExp(`^(?:${bodies})(?![\\p{L}\\p{N}])`, 'u');
+  const partOfBody = (at: number, name: string) => endsBody.test(plain.slice(Math.max(0, at - 100), at + name.length));
   const taken = (at: number, end: number) => found.some((f) => at < f.end && end > f.at);
   const seen = new Set<string>();
-  const add = (at: number, hit: string) => {
+  const add = (at: number, hit: string, kind: UntaggedSource['kind'] = startsBody.test(hit) ? 'organisation' : 'authors') => {
     const key = hit.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
-    if (!seen.has(key)) { seen.add(key); found.push({ at, end: at + hit.length, hit }); }
+    if (!seen.has(key)) { seen.add(key); found.push({ at, end: at + hit.length, hit, kind }); }
   };
   // No pattern needs to give more than `max`, which also keeps hostile text quick.
   for (const re of UNTAGGED) {
@@ -156,14 +174,14 @@ export function findUntagged(text: string, opts: UntaggedOptions = {}): string[]
       let hit = m[1]!.slice(m[1]!.indexOf(names[0]!));
       if (/ et al$/.test(hit)) hit += '.';
       const at = m.index! + m[0].indexOf(hit.replace(/\.$/, ''));
+      if (partOfBody(at, names[0]!)) continue;
       if (!taken(at, at + hit.length) && !covered(names)) add(at, hit);
     }
   }
 
   const sentences = sentencesOf(src, plain, new Set(citations.map((c) => c.tag)));
-  const bodies = [BODIES, TITLED_BODY, ...(opts.organisations ?? []).filter(Boolean).map((o) => o.slice(0, 80).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))].join('|');
   const others = [
-    new RegExp(`(?<![\\p{L}\\p{N}])(${bodies})${OF_THEIRS} (?:(?:have|has|also) )?(?:${STATES})(?![\\p{L}])`, 'gu'),
+    new RegExp(`(?<![\\p{L}\\p{N}])((?:${bodies})(?:,? (?:and|&) (?:the )?(?:${bodies}))?)${OF_THEIRS} (?:(?:have|has|also|further) )?(?:${STATES})(?![\\p{L}])`, 'gu'),
     new RegExp(`(?<![\\p{L}\\p{N}])[Aa]ccording to (?:the )?(${bodies})(?![\\p{L}\\p{N}])`, 'gu'),
     APPEAL,
     UNNAMED,
@@ -179,16 +197,16 @@ export function findUntagged(text: string, opts: UntaggedOptions = {}): string[]
       const i = sentences.at(at);
       if (sentences.tagged.has(i) || sentences.isQuestion(i) || taken(at, at + hit.length) || /["“‘']/.test(plain[at - 1] ?? '')) continue;
       // "Commission said" on its own points back at one already named.
-      if (/^(?:Institute|Bureau|Commission|Foundation|Observatory|Council|Agency)\b/.test(hit)) continue;
+      if (BARE_BODY.test(hit)) continue;
       const word = plain.slice(Math.max(sentences.start(i), at - 30), at).match(/(\p{L}+)\s+$/u)?.[1]?.toLowerCase();
       if ((re === APPEAL || re === UNNAMED) && ((word && POINTS_BACK.has(word)) || /\b(?:your|our|my)\b/i.test(hit))) continue;
       // "One study supports you: X and Y report…" already names them.
       if (re === UNNAMED && sourced.has(i)) continue;
-      add(at, hit);
+      add(at, hit, re === APPEAL || re === UNNAMED ? 'unnamed' : 'organisation');
       sourced.add(i);
     }
   }
-  return found.sort((x, y) => x.at - y.at).slice(0, max).map((f) => f.hit);
+  return found.sort((x, y) => x.at - y.at).slice(0, max).map((f) => ({ name: f.hit, kind: f.kind }));
 }
 
 const PLACES: Record<string, string> = {

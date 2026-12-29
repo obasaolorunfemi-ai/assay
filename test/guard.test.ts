@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { citationRules, claimsBeforeTags, findUntagged, isAnswer, stripToolCalls } from '../src/guard.js';
+import { citationRules, claimsBeforeTags, findUntagged, findUntaggedSources, isAnswer, stripToolCalls } from '../src/guard.js';
 import { parseCitations } from '../src/parse.js';
 
 const fields = (t: string) => parseCitations(t).map(({ authors, year, title, venue, url, tier }) => ({ authors, year, title, venue, url, tier }));
@@ -81,10 +81,28 @@ describe('references named without a tag', () => {
     for (const [text, want] of cases) expect([text, findUntagged(text)]).toEqual([text, want]);
     expect(findUntagged('Moniepoint found that agents matter.', { organisations: ['Moniepoint'] })).toEqual(['Moniepoint']);
   });
+  it('give the whole name of an organisation, and read the verbs people use', () => {
+    for (const [name, want] of [['Boston Consulting Group', 'Boston Consulting Group'], ['The World Bank', 'World Bank'], ['United Nations', 'United Nations'], ['Lagos Remittance Institute', 'Lagos Remittance Institute'], ['Acme Trading Company', 'Acme Trading Company']]) {
+      expect([name, findUntagged(`${name} argues that fees are high.`)]).toEqual([name, [want]]);
+    }
+    for (const verb of ['say', 'says', 'said', 'warns', 'ranks', 'identifies', 'names']) {
+      expect([verb, findUntagged(`Bongomin and Ntayi ${verb} that trust matters.`)]).toEqual([verb, ['Bongomin and Ntayi']]);
+    }
+    for (const verb of ['demonstrates', 'projects', 'supports', 'documents']) {
+      expect([verb, findUntagged(`World Bank ${verb} that access is low.`)]).toEqual([verb, ['World Bank']]);
+    }
+    expect(findUntagged('The World Bank and IMF say that fees are high.')).toEqual(['World Bank and IMF']);
+    expect(findUntagged('The IMF projects growth of 3% next year.')).toEqual(['IMF']);
+  });
+  it('say who is named', () => {
+    expect(findUntaggedSources('Suri et al. disagree. McKinsey found that too. Research shows it. (Okonkwo, 2021).')).toEqual([
+      { name: 'Suri et al.', kind: 'authors' }, { name: 'McKinsey', kind: 'organisation' }, { name: 'Research shows', kind: 'unnamed' }, { name: 'Okonkwo, 2021', kind: 'authors' },
+    ]);
+  });
   it('leaves organisations and studies alone where nothing is claimed or a tag is given', () => {
     for (const text of [
       'What evidence would change your mind about that?', 'Do you think the World Bank would say otherwise?', 'If research shows otherwise, would you move?', 'If research shows otherwise, move.',
-      'The research shows a narrower claim.', 'Your data shows the same.', 'According to your brief, the hub opens in May.', 'No study shows that.', 'The Commission said it would.', 'A real WHO report did that.', 'Drafts lean on “studies show” and "research shows".',
+      'The research shows a narrower claim.', 'Your data shows the same.', 'According to your brief, the hub opens in May.', 'No study shows that.', 'The Commission said it would.', 'The Bank said it would.', 'Our Group argues that fees are high.', 'World Bank projects in Lagos support schools.', 'Kemi and Tunde said they would come.', 'Adam and Eve named their son.', 'A real WHO report did that.', 'Drafts lean on “studies show” and "research shows".',
       'The World Bank is a lender.', 'UNICEF supports schools.', 'A study you could run would show it.', 'Supply and demand show different things here.',
       'The World Bank reports 64% inclusion. [World Bank, 2023, "Findex" | World Bank | URL: https://example.org/x]',
       'Research shows agents matter [Aker, 2010, "Mobile phones" | JEP | URL: https://doi.org/10.1257/jep.24.3.207]. Then act.',
