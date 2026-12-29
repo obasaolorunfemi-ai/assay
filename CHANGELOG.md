@@ -2,7 +2,7 @@
 
 Versions before 1.0 may change between minor releases; each change that could break a caller is marked **breaking**.
 
-## Unreleased
+## 0.10.0
 
 - **Fixed: citation tags whose fields are split by `|` are now read.** `[Author, 2019, "Title" | Journal | URL: …]` came out with the journal and link inside the author's name, and an approximate tag written `[CITATION, approximate: …]` was not recognised as approximate. The em dash form works as before.
 - **New: `@extrafemi-ai/assay/guard`.** The guardrails around a model, from Fieldstone and Whetstone: `citationRules` for the prompt, `stripToolCalls` and `isAnswer` for pretend tool calls, `findUntagged` for references named without a tag, and `claimsBeforeTags` for the figure stated in front of a tag.
