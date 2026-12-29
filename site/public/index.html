@@ -18,11 +18,13 @@
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="/fonts/figtree-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/fonts/fonts.css">
-<link rel="stylesheet" href="/style.css?v=f4a057e6">
-<script src="/theme.js?v=f4a057e6"></script>
-<script src="/menu.js?v=f4a057e6" defer></script>
-<script src="/anim.js?v=f4a057e6" defer></script>
-<script src="/counter.js?v=f4a057e6" defer></script>
+<link rel="stylesheet" href="/style.css?v=cf52fc72">
+<script src="/theme.js?v=cf52fc72"></script>
+<script src="/menu.js?v=cf52fc72" defer></script>
+<script src="/motion.js?v=cf52fc72" defer></script>
+<script src="/anim.js?v=cf52fc72" defer></script>
+<script src="/counter.js?v=cf52fc72" defer></script>
+<script src="/slides.js?v=cf52fc72" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -38,10 +40,9 @@
 </div><div class="demo"><p class="label">A draft, checked</p><p class="draft"><mark>Bongomin and Ntayi</mark> report that trust mediates the link between mobile money use and financial inclusion. The <mark>World Bank</mark> names affordability as a main constraint.</p><p class="count">2 sources named, no link given</p><ul><li>Bongomin and Ntayi</li><li>World Bank</li></ul><p class="hint">Assay flags them. You find the source, or cut the claim.</p></div></div>
 </section>
 <section class="band" id="checks"><div class="col">
-<div class="sec-head"><div><h2>Eighteen checks, each for one job</h2>
+<div class="sec-center"><h2>Eighteen checks, each for one job</h2>
 <p class="sub">They answer different questions, so each is its own check with its own import. Use the one that fits; they are not meant to run all at once. Each picture loops to show what the check does.</p></div>
-<button type="button" class="pill" id="motion" aria-pressed="false">Pause animations</button></div>
-<div class="checks">
+<div class="slider" data-slider role="group" aria-roledescription="carousel" aria-label="The checks" tabindex="0"><div class="checks">
 <article class="check" id="check-citations"><div class="stage"><svg class="ill" viewBox="0 0 320 190" role="img" aria-label="A citation card is looked up in three public record collections, and a found stamp appears."><g aria-hidden="true">
     <rect class="pane" x="12" y="52" width="122" height="70" rx="9"/>
     <text class="tx b" x="24" y="76">Rose, 1985</text><text class="tx s" x="24" y="94">“Sick individuals and</text><text class="tx s" x="24" y="106">sick populations”</text>
@@ -205,43 +206,141 @@
     <path class="draw t24 line" pathLength="1" d="M252 56 L252 82"/>
     <g class="pop t32"><rect class="chip" x="196" y="82" width="112" height="46" rx="9"/><text class="tx s c" x="252" y="100">holds under 123 F.3d 456:</text><text class="tx b c" x="252" y="117">Doe v. Roe</text></g>
     <g class="pop t52"><rect class="badbg" x="14" y="138" width="150" height="26" rx="13"/><text class="tx c badtx" x="89" y="155.5">✕ A different case</text></g></g></svg></div><div class="words"><span class="name">Legal</span><h3>Is this case citation real, and is it that case?</h3><p>It asks CourtListener what case is held under each citation, and catches a real citation attached to the wrong case. Server side only; needs a free token.</p><span class="where net">Sends the text to CourtListener, server only</span></div></article>
-</div>
-<p class="actions"><a class="pill" href="/checks/">Every option and message, in the reference</a></p>
+</div></div>
 </div></section>
 <section class="band"><div class="col">
-<h2>Where AI goes wrong</h2>
-<p class="sub">The last ten are real runs: Assay checked the text described, when this page was built. Open “Show the code” to see the call.</p>
-<div class="cards">
-<article class="card"><h3>A paper that does not exist</h3><p class="what">Asked for sources, AI models write convincing ones: a real author with a title they never wrote, or a link that goes to a different paper. In a test of free models, some citations were invented outright.</p><div class="out plain"><strong>What Assay does</strong><p>It looks each citation up in public records of papers and books, and says found, look again, or not found. If a record service is down, it says it could not look. It never calls that “not found”.</p></div></article>
-<article class="card" id="ex-quotes"><h3>A quote nobody wrote</h3><p class="what">You asked for an exact quote from a job posting. The AI wrote “Relocation is available for all staff.” The posting says relocation is for senior staff only.</p><div class="out bad"><strong>Assay says</strong><p>The quote is not in the source text. It may be paraphrased or invented.</p></div><details><summary>Show the code</summary><pre><code>const posting = &quot;We offer visa sponsorship for this role. Relocation support is available for senior staff only.&quot;;
-checkQuote(posting, 'Relocation is available for all staff');</code></pre><p class="imp">import … from '@extrafemi-ai/assay/quotes'</p></details></article>
-<article class="card" id="ex-figures"><h3>A number from nowhere</h3><p class="what">Your draft says “5,000 beneficiaries”. The brief you gave the AI never mentions that number, but it does mention 40% and three districts.</p><div class="out bad"><strong>Assay says</strong><p>&quot;5,000&quot; does not appear in the materials you gave. Check it, or replace it with a blank.</p></div><details><summary>Show the code</summary><pre><code>const draft = &quot;We reached 5,000 beneficiaries, a 40% increase, across three districts.&quot;;
+<div class="sec-center"><h2>Where AI goes wrong</h2>
+<p class="sub">The last ten are real runs: Assay checked the text described, when this page was built. Open “Show the code” to see the call.</p></div>
+<div class="deck" data-deck role="group" aria-roledescription="carousel" aria-label="Where AI goes wrong" tabindex="0">
+<article class="slide" id="ex-citations"><div class="stage"><svg class="ill" viewBox="0 0 320 190" role="img" aria-label="A citation card is looked up in three public record collections, none of them holds it, and it is marked as having no record."><g aria-hidden="true">
+    <rect class="pane" x="12" y="52" width="122" height="70" rx="9"/>
+    <text class="tx b" x="24" y="76">Smith, 2021</text><text class="tx s" x="24" y="94">“A title the author</text><text class="tx s" x="24" y="106">never wrote”</text>
+    <rect class="pane2" x="200" y="22" width="108" height="34" rx="8"/><text class="tx c" x="248" y="43">CrossRef</text>
+    <rect class="pane2" x="200" y="72" width="108" height="34" rx="8"/><text class="tx c" x="248" y="93">OpenAlex</text>
+    <rect class="pane2" x="200" y="122" width="108" height="34" rx="8"/><text class="tx c" x="248" y="143">Open Library</text>
+    <path class="draw t8 line bad" pathLength="1" d="M134 87 C168 87 168 39 200 39"/>
+    <path class="draw t16 line bad" pathLength="1" d="M134 87 L200 89"/>
+    <path class="draw t24 line bad" pathLength="1" d="M134 87 C168 87 168 139 200 139"/>
+    <text class="tx c badtx pop t20" x="295" y="44">✕</text><text class="tx c badtx pop t28" x="295" y="94">✕</text><text class="tx c badtx pop t36" x="295" y="144">✕</text>
+    <g class="pop t48"><rect class="badbg" x="24" y="134" width="98" height="26" rx="13"/><text class="tx c badtx" x="73" y="151.5">✕ No record</text></g></g></svg></div><div class="words"><h3>A paper that does not exist</h3><p class="what">Asked for sources, AI models write convincing ones: a real author with a title they never wrote, or a link that goes to a different paper. In a test of free models, some citations were invented outright.</p><div class="out plain"><strong>What Assay does</strong><p>It looks each citation up in public records of papers and books, and says found, look again, or not found. If a record service is down, it says it could not look. It never calls that “not found”.</p></div></div></article>
+<article class="slide" id="ex-quotes"><div class="stage"><svg class="ill" viewBox="0 0 320 190" role="img" aria-label="A search bar sweeps down a source text looking for a quote, finds nothing, and the quote is marked not in the text."><g aria-hidden="true">
+    <rect class="pane" x="12" y="14" width="190" height="162" rx="9"/>
+    <rect class="ln" x="26" y="32" width="160" height="7" rx="3.5"/><rect class="ln" x="26" y="52" width="150" height="7" rx="3.5"/><rect class="ln" x="26" y="72" width="168" height="7" rx="3.5"/><rect class="ln" x="26" y="92" width="118" height="7" rx="3.5"/><rect class="ln" x="26" y="112" width="156" height="7" rx="3.5"/><rect class="ln" x="26" y="132" width="140" height="7" rx="3.5"/><rect class="ln" x="26" y="152" width="96" height="7" rx="3.5"/>
+    <rect class="scan" x="18" y="26" width="178" height="18" rx="5"/>
+    <rect class="pane2" x="214" y="58" width="96" height="52" rx="9"/>
+    <text class="tx s c" x="262" y="79">“Relocation is</text><text class="tx s c" x="262" y="92">available for</text><text class="tx s c" x="262" y="105">all staff”</text>
+    <g class="pop t64"><rect class="badbg" x="214" y="122" width="96" height="26" rx="13"/><text class="tx c badtx" x="262" y="139.5">✕ Not in the text</text></g></g></svg></div><div class="words"><h3>A quote nobody wrote</h3><p class="what">You asked for an exact quote from a job posting. The AI wrote “Relocation is available for all staff.” The posting says relocation is for senior staff only.</p><div class="out bad"><strong>Assay says</strong><p>The quote is not in the source text. It may be paraphrased or invented.</p></div><details><summary><span class="when-shut">Show the code</span><span class="when-open">Hide the code</span></summary><pre><code>const posting = &quot;We offer visa sponsorship for this role. Relocation support is available for senior staff only.&quot;;
+checkQuote(posting, 'Relocation is available for all staff');</code></pre><p class="imp">import … from '@extrafemi-ai/assay/quotes'</p></details></div></article>
+<article class="slide" id="ex-figures"><div class="stage"><svg class="ill" viewBox="0 0 320 190" role="img" aria-label="Numbers in a draft are matched to numbers in your materials; the one with no match is flagged."><g aria-hidden="true">
+    <rect class="pane" x="12" y="12" width="108" height="166" rx="9"/><text class="tx s c" x="66" y="30">Your draft</text>
+    <rect class="chip" x="24" y="40" width="84" height="30" rx="8"/><text class="tx c b" x="66" y="60">5,000</text>
+    <rect class="chip" x="24" y="86" width="84" height="30" rx="8"/><text class="tx c b" x="66" y="106">40%</text>
+    <rect class="chip" x="24" y="132" width="84" height="30" rx="8"/><text class="tx c b" x="66" y="152">three</text>
+    <rect class="pane2" x="200" y="12" width="108" height="166" rx="9"/><text class="tx s c" x="254" y="30">Your materials</text>
+    <rect class="chip" x="212" y="86" width="84" height="30" rx="8"/><text class="tx c b" x="254" y="106">40%</text>
+    <rect class="chip" x="212" y="132" width="84" height="30" rx="8"/><text class="tx c b" x="254" y="152">three</text>
+    <path class="draw t12 line" pathLength="1" d="M108 101 L212 101"/>
+    <path class="draw t24 line" pathLength="1" d="M108 147 L212 147"/>
+    <g class="pop t44"><rect class="alert" x="21" y="37" width="90" height="36" rx="10"/><circle class="badbg" cx="108" cy="40" r="11"/><text class="tx c badtx" x="108" y="45">✕</text></g>
+    <text class="tx s c badtx pop t48" x="160" y="82">no match</text></g></svg></div><div class="words"><h3>A number from nowhere</h3><p class="what">Your draft says “5,000 beneficiaries”. The brief you gave the AI never mentions that number, but it does mention 40% and three districts.</p><div class="out bad"><strong>Assay says</strong><p>&quot;5,000&quot; does not appear in the materials you gave. Check it, or replace it with a blank.</p></div><details><summary><span class="when-shut">Show the code</span><span class="when-open">Hide the code</span></summary><pre><code>const draft = &quot;We reached 5,000 beneficiaries, a 40% increase, across three districts.&quot;;
 const brief = &quot;Our programme worked in three districts, and attendance rose 40% on last year.&quot;;
-checkFigures(draft, [brief]);</code></pre><p class="imp">import … from '@extrafemi-ai/assay/figures'</p></details></article>
-<article class="card" id="ex-names"><h3>An employer nobody had</h3><p class="what">You gave the AI a CV. Its draft says you worked with the Greenfield Foundation and learned to scale at Acme Capital. Neither name is anywhere in the CV, and neither has a number, so a figures check passes them.</p><div class="out bad"><strong>Assay says</strong><p>Greenfield Foundation: This name is not in your materials. Check it exists and is yours to claim. Acme Capital: This name is not in your materials. Check it exists and is yours to claim.</p></div><details><summary>Show the code</summary><pre><code>const draft = &quot;We have worked with the Greenfield Foundation, and our earlier role at Acme Capital taught us to scale.&quot;;
+checkFigures(draft, [brief]);</code></pre><p class="imp">import … from '@extrafemi-ai/assay/figures'</p></details></div></article>
+<article class="slide" id="ex-names"><div class="stage"><svg class="ill" viewBox="0 0 320 190" role="img" aria-label="Names in a draft are matched to the names in your materials; an organisation with no match is flagged."><g aria-hidden="true">
+    <rect class="pane" x="12" y="12" width="108" height="166" rx="9"/><text class="tx s c" x="66" y="30">Your draft</text>
+    <rect class="chip" x="24" y="40" width="84" height="30" rx="8"/><text class="tx c b" x="66" y="60">Oneremit</text>
+    <rect class="chip" x="24" y="86" width="84" height="30" rx="8"/><text class="tx c b" x="66" y="106">Acme Capital</text>
+    <rect class="chip" x="24" y="132" width="84" height="30" rx="8"/><text class="tx c b" x="66" y="152">Lagos</text>
+    <rect class="pane2" x="200" y="12" width="108" height="166" rx="9"/><text class="tx s c" x="254" y="30">Your materials</text>
+    <rect class="chip" x="212" y="40" width="84" height="30" rx="8"/><text class="tx c b" x="254" y="60">Oneremit</text>
+    <rect class="chip" x="212" y="132" width="84" height="30" rx="8"/><text class="tx c b" x="254" y="152">Lagos</text>
+    <path class="draw t12 line" pathLength="1" d="M108 55 L212 55"/>
+    <path class="draw t24 line" pathLength="1" d="M108 147 L212 147"/>
+    <g class="pop t44"><rect class="alert" x="21" y="83" width="90" height="36" rx="10"/><circle class="badbg" cx="108" cy="86" r="11"/><text class="tx c badtx" x="108" y="91">✕</text></g>
+    <text class="tx s c badtx pop t48" x="160" y="128">no match</text></g></svg></div><div class="words"><h3>An employer nobody had</h3><p class="what">You gave the AI a CV. Its draft says you worked with the Greenfield Foundation and learned to scale at Acme Capital. Neither name is anywhere in the CV, and neither has a number, so a figures check passes them.</p><div class="out bad"><strong>Assay says</strong><p>Greenfield Foundation: This name is not in your materials. Check it exists and is yours to claim. Acme Capital: This name is not in your materials. Check it exists and is yours to claim.</p></div><details><summary><span class="when-shut">Show the code</span><span class="when-open">Hide the code</span></summary><pre><code>const draft = &quot;We have worked with the Greenfield Foundation, and our earlier role at Acme Capital taught us to scale.&quot;;
 const materials = &quot;Ada Example founded a payments company in Lagos and managed a team of five at Oneremit Payments.&quot;;
-checkNames(draft, [materials]);</code></pre><p class="imp">import … from '@extrafemi-ai/assay/names'</p></details></article>
-<article class="card" id="ex-claims"><h3>A bigger claim than you made</h3><p class="what">Your CV says you managed a team of five. The draft says you led a large team. “Led” is backed by “managed”, and “large” is a word your CV never uses.</p><div class="out bad"><strong>Assay says</strong><p>&quot;large&quot;: This word makes the claim bigger, and your materials never use it.</p></div><details><summary>Show the code</summary><pre><code>const draft = &quot;Led a large team of engineers.&quot;;
+checkNames(draft, [materials]);</code></pre><p class="imp">import … from '@extrafemi-ai/assay/names'</p></details></div></article>
+<article class="slide" id="ex-claims"><div class="stage"><svg class="ill" viewBox="0 0 320 190" role="img" aria-label="A leadership word is backed by a matching word in your materials; an embellishment with no match is flagged."><g aria-hidden="true">
+    <rect class="pane" x="12" y="12" width="108" height="166" rx="9"/><text class="tx s c" x="66" y="30">Your draft</text>
+    <rect class="chip" x="24" y="40" width="84" height="30" rx="8"/><text class="tx c b" x="66" y="60">led</text>
+    <rect class="chip" x="24" y="86" width="84" height="30" rx="8"/><text class="tx c b" x="66" y="106">large</text>
+    <rect class="chip" x="24" y="132" width="84" height="30" rx="8"/><text class="tx c b" x="66" y="152">team</text>
+    <rect class="pane2" x="200" y="12" width="108" height="166" rx="9"/><text class="tx s c" x="254" y="30">Your materials</text>
+    <rect class="chip" x="212" y="40" width="84" height="30" rx="8"/><text class="tx c b" x="254" y="60">managed</text>
+    <rect class="chip" x="212" y="132" width="84" height="30" rx="8"/><text class="tx c b" x="254" y="152">team</text>
+    <path class="draw t12 line" pathLength="1" d="M108 55 L212 55"/>
+    <path class="draw t24 line" pathLength="1" d="M108 147 L212 147"/>
+    <g class="pop t44"><rect class="alert" x="21" y="83" width="90" height="36" rx="10"/><circle class="badbg" cx="108" cy="86" r="11"/><text class="tx c badtx" x="108" y="91">✕</text></g>
+    <text class="tx s c badtx pop t48" x="160" y="128">never said</text></g></svg></div><div class="words"><h3>A bigger claim than you made</h3><p class="what">Your CV says you managed a team of five. The draft says you led a large team. “Led” is backed by “managed”, and “large” is a word your CV never uses.</p><div class="out bad"><strong>Assay says</strong><p>&quot;large&quot;: This word makes the claim bigger, and your materials never use it.</p></div><details><summary><span class="when-shut">Show the code</span><span class="when-open">Hide the code</span></summary><pre><code>const draft = &quot;Led a large team of engineers.&quot;;
 const materials = &quot;Managed a team of five engineers at a payments company.&quot;;
-checkClaims(draft, [materials]);</code></pre><p class="imp">import … from '@extrafemi-ai/assay/claims'</p></details></article>
-<article class="card" id="ex-references"><h3>A study from nowhere</h3><p class="what">The draft cites “Smith and Jones (2020)” and says “research shows” your point. Your materials name no such study, and nothing is in the bracketed form the citations check reads.</p><div class="out bad"><strong>Assay says</strong><p>Smith and Jones, 2020: A citation your materials do not contain. If it is real, add it to your materials; if you cannot find it, cut it. research shows: Appeals to unnamed research or experts. Nothing in your materials says this; cut it or give the source.</p></div><details><summary>Show the code</summary><pre><code>const draft = &quot;As the Smith and Jones (2020) study shows, research shows that informal traders drive growth.&quot;;
+checkClaims(draft, [materials]);</code></pre><p class="imp">import … from '@extrafemi-ai/assay/claims'</p></details></div></article>
+<article class="slide" id="ex-references"><div class="stage"><svg class="ill" viewBox="0 0 320 190" role="img" aria-label="Sources named in a draft are looked for in your materials; a study nobody supplied is flagged."><g aria-hidden="true">
+    <rect class="pane" x="12" y="12" width="108" height="166" rx="9"/><text class="tx s c" x="66" y="30">Your draft</text>
+    <rect class="chip" x="24" y="40" width="84" height="30" rx="8"/><text class="tx c b" x="66" y="60">World Bank</text>
+    <rect class="chip" x="24" y="86" width="84" height="30" rx="8"/><text class="tx c b" x="66" y="106">Smith, 2020</text>
+    <rect class="chip" x="24" y="132" width="84" height="30" rx="8"/><text class="tx c b" x="66" y="152">studies show</text>
+    <rect class="pane2" x="200" y="12" width="108" height="166" rx="9"/><text class="tx s c" x="254" y="30">Your materials</text>
+    <rect class="chip" x="212" y="40" width="84" height="30" rx="8"/><text class="tx c b" x="254" y="60">World Bank</text>
+    <path class="draw t12 line" pathLength="1" d="M108 55 L212 55"/>
+    <g class="pop t34"><rect class="alert" x="21" y="83" width="90" height="36" rx="10"/><circle class="badbg" cx="108" cy="86" r="11"/><text class="tx c badtx" x="108" y="91">✕</text></g>
+    <g class="pop t48"><rect class="alert" x="21" y="129" width="90" height="36" rx="10"/><circle class="badbg" cx="108" cy="132" r="11"/><text class="tx c badtx" x="108" y="137">✕</text></g>
+    <text class="tx s c badtx pop t38" x="254" y="104">not supplied</text></g></svg></div><div class="words"><h3>A study from nowhere</h3><p class="what">The draft cites “Smith and Jones (2020)” and says “research shows” your point. Your materials name no such study, and nothing is in the bracketed form the citations check reads.</p><div class="out bad"><strong>Assay says</strong><p>Smith and Jones, 2020: A citation your materials do not contain. If it is real, add it to your materials; if you cannot find it, cut it. research shows: Appeals to unnamed research or experts. Nothing in your materials says this; cut it or give the source.</p></div><details><summary><span class="when-shut">Show the code</span><span class="when-open">Hide the code</span></summary><pre><code>const draft = &quot;As the Smith and Jones (2020) study shows, research shows that informal traders drive growth.&quot;;
 const materials = &quot;We built a payments app for informal traders.&quot;;
-checkReferences(draft, [materials]);</code></pre><p class="imp">import … from '@extrafemi-ai/assay/references'</p></details></article>
-<article class="card" id="ex-provenance"><h3>A link nobody gave</h3><p class="what">The research the AI was shown had one source: a World Bank page. Its claim about informal channels cites an IMF report, at an address that was never in the research. The claim is dropped.</p><div class="out bad"><strong>Assay says</strong><p>Source link wasn't in the research — possible invented source</p></div><details><summary>Show the code</summary><pre><code>const findings = &quot;Remittances to Nigeria reached $19.5 billion in 2023. Source: https://data.worldbank.org/indicator/BX.TRF.PWKR.CD.DT&quot;;
-enforceProvenance(claims, findings);   // each claim carries the link it cites</code></pre><p class="imp">import … from '@extrafemi-ai/assay/provenance'</p></details></article>
-<article class="card" id="ex-sourcelist"><h3>A Sources list the model wrote</h3><p class="what">The draft ends with a Sources list the model wrote, and one of its links was never approved. Assay discards the list and removes the link, and “IMF report” stays as plain words.</p><div class="out bad"><strong>Assay says</strong><p>Informal channels carry half of all flows (IMF report).</p></div><details><summary>Show the code</summary><pre><code>const { body } = splitSourceSection(draft);
-stripUnapprovedLinks(body, approvedUrls(kept, findings), []);</code></pre><p class="imp">import … from '@extrafemi-ai/assay/sourcelist'</p></details></article>
-<article class="card" id="ex-attributions"><h3>A CV nobody wrote</h3><p class="what">The draft says “According to Dr Obi’s CV, she ran the reserve desk.” Your material never mentions Dr Obi or a CV, and the sentence has no number, so a figures check passes it.</p><div class="out bad"><strong>Assay says</strong><p>Names a CV — a personal record or profile can only come from an approved source, and none says this</p></div><details><summary>Show the code</summary><pre><code>const draft = &quot;According to Dr Obi’s CV, she ran the reserve desk at the central bank.&quot;;
-checkAttributions(draft, { corpus: &quot;The reserve desk is run from Abuja.&quot; });</code></pre><p class="imp">import … from '@extrafemi-ai/assay/attributions'</p></details></article>
-<article class="card" id="ex-grounding"><h3>A number tied to the wrong fact</h3><p class="what">The AI says the rate moved to ₦425 and tags the line as coming from a fact that says ₦645.19.</p><div class="out bad"><strong>Assay says</strong><p>States a figure that doesn't match c1's stated figure: possible mis-citation</p></div><details><summary>Show the code</summary><pre><code>const claims = [{ ref: 1, text: 'The official rate averaged ₦645.19 in 2023.' }];
-checkGrounding('The rate moved to ₦425 in 2023 [[c1]].', claims);</code></pre><p class="imp">import … from '@extrafemi-ai/assay/grounding'</p></details></article>
-<article class="card" id="ex-values"><h3>The right source, the wrong year</h3><p class="what">A draft says Nigerian remittances reached $25 billion in 2023. The World Bank figure for that year is about $19.5 billion.</p><div class="out bad"><strong>Assay says</strong><p>The claim says 25,000,000,000; World Bank says 19,549,549,365 for 2023. That is outside tolerance.</p></div><details><summary>Show the code</summary><pre><code>reconcile(
+checkReferences(draft, [materials]);</code></pre><p class="imp">import … from '@extrafemi-ai/assay/references'</p></details></div></article>
+<article class="slide" id="ex-provenance"><div class="stage"><svg class="ill" viewBox="0 0 320 190" role="img" aria-label="A link in a draft is looked for in the text the model was shown; the link that was never in it is flagged."><g aria-hidden="true">
+    <rect class="pane" x="12" y="12" width="124" height="166" rx="9"/><text class="tx s c" x="74" y="30">The draft</text>
+    <rect class="chip" x="22" y="48" width="104" height="30" rx="8"/><text class="tx c b" x="74" y="68">worldbank.org</text>
+    <rect class="chip" x="22" y="108" width="104" height="30" rx="8"/><text class="tx c b" x="74" y="128">imf.org/…2024</text>
+    <rect class="pane2" x="184" y="12" width="124" height="166" rx="9"/><text class="tx s c" x="246" y="30">Shown to the model</text>
+    <rect class="chip" x="194" y="48" width="104" height="30" rx="8"/><text class="tx c b" x="246" y="68">worldbank.org</text>
+    <path class="draw t12 line" pathLength="1" d="M126 63 L194 63"/>
+    <g class="pop t40"><rect class="alert" x="19" y="105" width="110" height="36" rx="10"/><circle class="badbg" cx="126" cy="108" r="11"/><text class="tx c badtx" x="126" y="113">✕</text></g>
+    <text class="tx s c badtx pop t44" x="246" y="128">never shown</text></g></svg></div><div class="words"><h3>A link nobody gave</h3><p class="what">The research the AI was shown had one source: a World Bank page. Its claim about informal channels cites an IMF report, at an address that was never in the research. The claim is dropped.</p><div class="out bad"><strong>Assay says</strong><p>Source link wasn't in the research — possible invented source</p></div><details><summary><span class="when-shut">Show the code</span><span class="when-open">Hide the code</span></summary><pre><code>const findings = &quot;Remittances to Nigeria reached $19.5 billion in 2023. Source: https://data.worldbank.org/indicator/BX.TRF.PWKR.CD.DT&quot;;
+enforceProvenance(claims, findings);   // each claim carries the link it cites</code></pre><p class="imp">import … from '@extrafemi-ai/assay/provenance'</p></details></div></article>
+<article class="slide" id="ex-sourcelist"><div class="stage"><svg class="ill" viewBox="0 0 320 190" role="img" aria-label="The model&#39;s own Sources list is thrown away and the real one is built from the claims the draft cites."><g aria-hidden="true">
+    <rect class="pane" x="12" y="12" width="130" height="166" rx="9"/><text class="tx s c" x="77" y="30">Model&#39;s Sources</text>
+    <rect class="chip" x="22" y="48" width="110" height="30" rx="8"/><text class="tx c b" x="77" y="68">IMF, Informal…</text>
+    <rect class="chip" x="22" y="92" width="110" height="30" rx="8"/><text class="tx c b" x="77" y="112">World Bank, data</text>
+    <path class="draw t10 line" pathLength="1" d="M28 63 L126 63"/>
+    <path class="draw t18 line" pathLength="1" d="M28 107 L126 107"/>
+    <g class="pop t30"><rect class="alert" x="19" y="138" width="116" height="30" rx="10"/><text class="tx s c badtx" x="77" y="158">thrown away</text></g>
+    <rect class="pane2" x="178" y="12" width="130" height="166" rx="9"/><text class="tx s c" x="243" y="30">Built from claims</text>
+    <rect class="chip" x="188" y="48" width="110" height="30" rx="8"/><text class="tx c b" x="243" y="68">World Bank, data</text>
+    <g class="pop t46"><rect class="okbg" x="188" y="100" width="110" height="26" rx="13"/><text class="tx c oktx" x="243" y="117.5">✓ approved</text></g></g></svg></div><div class="words"><h3>A Sources list the model wrote</h3><p class="what">The draft ends with a Sources list the model wrote, and one of its links was never approved. Assay discards the list and removes the link, and “IMF report” stays as plain words.</p><div class="out bad"><strong>Assay says</strong><p>Informal channels carry half of all flows (IMF report).</p></div><details><summary><span class="when-shut">Show the code</span><span class="when-open">Hide the code</span></summary><pre><code>const { body } = splitSourceSection(draft);
+stripUnapprovedLinks(body, approvedUrls(kept, findings), []);</code></pre><p class="imp">import … from '@extrafemi-ai/assay/sourcelist'</p></details></div></article>
+<article class="slide" id="ex-attributions"><div class="stage"><svg class="ill" viewBox="0 0 320 190" role="img" aria-label="Lines that name a CV, a quote or a titled person are read against your material; a CV nobody wrote is flagged."><g aria-hidden="true">
+    <rect class="pane" x="12" y="12" width="124" height="166" rx="9"/><text class="tx s c" x="74" y="30">The draft</text>
+    <rect class="chip" x="22" y="48" width="104" height="30" rx="8"/><text class="tx c b" x="74" y="68">Dr Obi’s CV</text>
+    <rect class="chip" x="22" y="108" width="104" height="30" rx="8"/><text class="tx c b" x="74" y="128">reserve desk</text>
+    <rect class="pane2" x="184" y="12" width="124" height="166" rx="9"/><text class="tx s c" x="246" y="30">Your material</text>
+    <rect class="chip" x="194" y="108" width="104" height="30" rx="8"/><text class="tx c b" x="246" y="128">reserve desk</text>
+    <path class="draw t12 line" pathLength="1" d="M126 123 L194 123"/>
+    <g class="pop t40"><rect class="alert" x="19" y="45" width="110" height="36" rx="10"/><circle class="badbg" cx="126" cy="48" r="11"/><text class="tx c badtx" x="126" y="53">✕</text></g>
+    <text class="tx s c badtx pop t44" x="246" y="66">no CV, no Dr Obi</text></g></svg></div><div class="words"><h3>A CV nobody wrote</h3><p class="what">The draft says “According to Dr Obi’s CV, she ran the reserve desk.” Your material never mentions Dr Obi or a CV, and the sentence has no number, so a figures check passes it.</p><div class="out bad"><strong>Assay says</strong><p>Names a CV — a personal record or profile can only come from an approved source, and none says this</p></div><details><summary><span class="when-shut">Show the code</span><span class="when-open">Hide the code</span></summary><pre><code>const draft = &quot;According to Dr Obi’s CV, she ran the reserve desk at the central bank.&quot;;
+checkAttributions(draft, { corpus: &quot;The reserve desk is run from Abuja.&quot; });</code></pre><p class="imp">import … from '@extrafemi-ai/assay/attributions'</p></details></div></article>
+<article class="slide" id="ex-grounding"><div class="stage"><svg class="ill" viewBox="0 0 320 190" role="img" aria-label="A line tagged c1 is traced back to the approved fact c1; the two figures differ, so the line is flagged."><g aria-hidden="true">
+    <rect class="pane2" x="12" y="12" width="296" height="52" rx="9"/>
+    <text class="tx" x="24" y="34">c1 · The official rate averaged <tspan class="hot">₦645.19</tspan> in 2023.</text>
+    <text class="tx s" x="24" y="54">an approved fact</text>
+    <rect class="pane" x="12" y="116" width="296" height="60" rx="9"/>
+    <text class="tx" x="24" y="144">The rate moved to <tspan class="hot">₦425</tspan> in 2023.</text>
+    <rect class="chip" x="236" y="130" width="60" height="26" rx="8"/><text class="tx c b" x="266" y="147">[[c1]]</text>
+    <path class="draw t12 line" pathLength="1" d="M266 130 L266 64"/>
+    <g class="pop t46"><rect class="badbg" x="20" y="78" width="140" height="26" rx="13"/><text class="tx c badtx" x="90" y="95.5">≠ Figures differ</text></g></g></svg></div><div class="words"><h3>A number tied to the wrong fact</h3><p class="what">The AI says the rate moved to ₦425 and tags the line as coming from a fact that says ₦645.19.</p><div class="out bad"><strong>Assay says</strong><p>States a figure that doesn't match c1's stated figure: possible mis-citation</p></div><details><summary><span class="when-shut">Show the code</span><span class="when-open">Hide the code</span></summary><pre><code>const claims = [{ ref: 1, text: 'The official rate averaged ₦645.19 in 2023.' }];
+checkGrounding('The rate moved to ₦425 in 2023 [[c1]].', claims);</code></pre><p class="imp">import … from '@extrafemi-ai/assay/grounding'</p></details></div></article>
+<article class="slide" id="ex-values"><div class="stage"><svg class="ill" viewBox="0 0 320 190" role="img" aria-label="A bar chart by year; a claim of 25 billion dollars sits above the source figure of 19.5 billion for 2023."><g aria-hidden="true">
+    <path class="axis" d="M16 160 H190"/>
+    <rect class="bar grow" x="24" y="102" width="24" height="58" rx="3"/><rect class="bar grow" x="58" y="90" width="24" height="70" rx="3"/><rect class="bar grow" x="92" y="108" width="24" height="52" rx="3"/><rect class="bar grow" x="126" y="78" width="24" height="82" rx="3"/>
+    <rect class="bar hot grow" x="160" y="68" width="24" height="92" rx="3"/><text class="tx s c" x="172" y="176">2023</text>
+    <path class="draw t34 line bad" pathLength="1" d="M150 38 H196"/>
+    <text class="tx b badtx pop t38" x="208" y="42">Claim: $25bn</text>
+    <text class="tx s pop t46" x="208" y="108">World Bank:</text><text class="tx b pop t46" x="208" y="122">$19.5bn</text>
+    <g class="pop t56"><rect class="badbg" x="200" y="134" width="110" height="26" rx="13"/><text class="tx c badtx" x="255" y="151.5">✕ Wrong for 2023</text></g></g></svg></div><div class="words"><h3>The right source, the wrong year</h3><p class="what">A draft says Nigerian remittances reached $25 billion in 2023. The World Bank figure for that year is about $19.5 billion.</p><div class="out bad"><strong>Assay says</strong><p>The claim says 25,000,000,000; World Bank says 19,549,549,365 for 2023. That is outside tolerance.</p></div><details><summary><span class="when-shut">Show the code</span><span class="when-open">Hide the code</span></summary><pre><code>reconcile(
   { value: 25e9, unit: 'USD', period: 2023, geo: 'NGA', subject: 'remittances' },
   { source: 'World Bank', indicatorId: 'BX.TRF.PWKR.CD.DT', unit: 'USD',
     points: [{ year: 2023, value: 19549549365 }] },
-);</code></pre><p class="imp">import … from '@extrafemi-ai/assay/values'</p></details></article>
+);</code></pre><p class="imp">import … from '@extrafemi-ai/assay/values'</p></details></div></article>
+<div class="deck-progress" aria-hidden="true"><span class="deck-count"></span><span class="deck-bar"><i></i></span></div>
 </div>
-<p class="actions"><a class="pill" href="/cases/">These are small. Read the cases that cost real money</a></p>
 </div></section>
 <section class="band" id="counter"><div class="col">
 <div class="count-head"><h2>What Assay has caught</h2><p class="live-pill" aria-live="polite"><i class="dot" aria-hidden="true"></i><span id="live-state">Live</span></p></div>
@@ -282,12 +381,6 @@ startSharing(tally);                    // sends the numbers, never text, every 
 <article class="card"><h3>It does not accuse when it could not look</h3><p class="what">Free record services get busy or break. When that happens Assay says “could not check”, and tries again later. It keeps earlier answers and uses them, marked as old, until the service is back.</p></article>
 <article class="card"><h3>It is honest about its limits</h3><p class="what">It can show that a source exists, not that the source says what the sentence claims. Books and reports are thinly covered, so a real work can come back as not found. <a href="/limits/">Read the limits.</a></p></article>
 </div>
-</div></section>
-<section class="band"><div class="col">
-<h2>Add it to your app in a minute</h2>
-<p class="sub">For developers. It is a small package with no dependencies that runs on Node 20 or later, in browsers and on Cloudflare Workers.</p>
-<pre><code>npm install @extrafemi-ai/assay</code></pre>
-<p class="actions"><a class="pill solid" href="/start/">Get started</a><a class="pill" href="/checks/">Reference</a><a class="pill" href="/paper/">Technical paper</a></p>
 </div></section>
 </main>
 <footer class="site-foot">

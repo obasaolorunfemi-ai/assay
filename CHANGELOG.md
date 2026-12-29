@@ -2,21 +2,21 @@
 
 Versions before 1.0 may change between minor releases; each change that could break a caller is marked **breaking**.
 
-## 0.12.0
+## 0.12.0 - 2026-12-29
 
 - **`findUntagged` gives an organisation its whole name.** "Boston Consulting Group argues that…" came back as "Group", and "The World Bank argues that…" as "Bank".
 - **More verbs are read.** "Bongomin and Ntayi say / said / warn / name / identify / rank…" and "World Bank demonstrates / projects / supports / documents that…" passed with no warning. Verbs people also use in ordinary talk count only before "that".
 - New: `findUntaggedSources` in `/guard` returns each name with its `kind`: `authors`, `organisation` or `unnamed`.
 
-## 0.11.0
+## 0.11.0 - 2026-12-29
 
 - **`findUntagged` now finds sources that are not authors.** An organisation that states something ("McKinsey found…", "the World Bank names…", "according to the Central Bank of Nigeria") and an unnamed study ("research shows", "a 2021 report found") passed with no warning. They are left out where the sentence carries a tag or is a question. New option `organisations` adds names. Expect more hits than before.
 
-## 0.10.1
+## 0.10.1 - 2026-12-29
 
 - **Fixed: `findUntagged` missed authors named without a year.** "Bongomin and Ntayi report that trust mediates…" passed with no warning and no link. Two or more names with a verb, "et al.", "according to X and Y", "a study by X" and "X argues that" are now found, and authors a tag in the same text names are left out.
 
-## 0.10.0
+## 0.10.0 - 2026-12-29
 
 - **Fixed: citation tags whose fields are split by `|` are now read.** `[Author, 2019, "Title" | Journal | URL: …]` came out with the journal and link inside the author's name, and an approximate tag written `[CITATION, approximate: …]` was not recognised as approximate. The em dash form works as before.
 - **New: `@extrafemi-ai/assay/guard`.** The guardrails around a model, from Fieldstone and Whetstone: `citationRules` for the prompt, `stripToolCalls` and `isAnswer` for pretend tool calls, `findUntagged` for references named without a tag, and `claimsBeforeTags` for the figure stated in front of a tag.
@@ -25,13 +25,13 @@ Versions before 1.0 may change between minor releases; each change that could br
 - **New: `@extrafemi-ai/assay/official`** (opt-in). World Bank documents, SEC filings and Guardian articles, for citations that name them. Unlike the loose lookups in Fieldstone that they replace, a record counts only when the organisation, year and whole title (for a filing: company, form and year) match; anything the records cannot settle is `unavailable`, and the academic indexes are not asked to vouch for these citations. Sources of your own can do the same with `applies`, `cannotTell` and `identical`.
 - **New: `@extrafemi-ai/assay/research`.** `searchPapers` finds real papers for a claim (retracted and abstract-less ones left out), `promptBlock` puts them in front of the model without links to garble, and `searchSource` lets the citation check match against them. It sends the claim to OpenAlex or Europe PMC.
 
-## 0.9.0
+## 0.9.0 - 2026-12-26
 
 - **A tally now records what kind of error each caught item was, and on which day.** `byCheck.<check>.byKind` counts Assay's own words (`notfound`, `mismatch`, `missing`, `figure-mismatch`…) and `byDay` holds the same counts for each UTC date. Still numbers only; what `shareTally` sends is unchanged. Counts saved by earlier versions still `merge`.
 - **New, opt in: `@extrafemi-ai/assay/errorlog`.** `createErrorLog` keeps each caught item with its time, check, kind, message and text, and hands it to your own `onEntry`. Assay stores and sends nothing by itself.
 - **`checkQuote`, `checkQuotes`, `checkFigures`, `checkGrounding` and `createGate` now take a `tally`**, as the other checkers do. If you already call `tally.add` after them, do not also pass it.
 
-## 0.8.0
+## 0.8.0 - 2026-12-26
 
 - **Two new value sources, opt in: `ilostat` and `whoGho`.** ILOSTAT gives national labour survey figures (unemployment, youth unemployment, informal employment, participation, employment-to-population). WHO's Global Health Observatory gives life expectancy, mortality, disease incidence, immunisation, health spending and doctors. `assay health` checks both.
 
@@ -39,7 +39,7 @@ Versions before 1.0 may change between minor releases; each change that could br
 
 - **Fixed: `health()` no longer calls a source `degraded` when it simply did not answer.** A refusal (401, 403), a rate limit, a server error or a network failure is now `down`. `degraded` is kept for wrong answers: a failed self-test, a reply of the wrong shape or a missing address. `assay health` therefore no longer exits 1 for a refused source unless you pass `--strict`.
 
-## 0.7.0
+## 0.7.0 - 2026-11-10
 
 Three checks for the part of a draft the figures check cannot see: where its sources came from. Built from what Inkstone had to add after a draft cited a CV nobody could find.
 
@@ -50,7 +50,7 @@ Three checks for the part of a draft the figures check cannot see: where its sou
 - **Fixed: a host that drops or stalls a `HEAD` request is no longer called `unreachable`.** `data.worldbank.org` times out on `HEAD` while `GET` answers in half a second. A `HEAD` that failed at the network level is now asked again as a `GET` first. A host that fails both is still `unreachable`.
 - Internal: the word-matching helpers `names` uses moved to a shared module (`words.ts`); `names` behaves as before.
 
-## 0.6.0
+## 0.6.0 - 2026-11-04
 
 - **`/own`**: `ownMaterials(texts)` is a citation source that finds works in a person's own CV, profile and letters and answers with no request, so their own publications are confirmed locally (and never sent to a public index). Put it before `defaultSources`.
 - **`/claims`**: does the draft say something about the person that the materials never say, even with no name, figure or link? "Led a large team" carries two claims, *led* and *large*. Embellishments (*large, global, senior…*) must be in the materials; ownership (*led, founded, won, published*) is backed by any word of the same kind; credentials, *decade* and lower-case tools (*kubernetes, tableau, machine learning*) are checked too. A list, not a judgement, and it says so.
@@ -61,7 +61,7 @@ Three checks for the part of a draft the figures check cannot see: where its sou
 - **Fixed: a full stop after "et al" no longer ends a sentence**, so "Adeyemi et al. (2021)" is read as one citation.
 - **`/names`**: is every person, organisation, link and DOI in a draft one that your materials mention? The companion to figures: an invented "Greenfield Foundation" or "my earlier role at Acme Capital" has no digit, so the figures check passes it. A name is supported when every capitalised word in it is in the materials; links, DOIs and email addresses must appear in them too. Offline, bounded against quadratic patterns, and in the offline and no-quadratic tests like the other modules. Built for KeyStone, whose grant drafts, CV rewrites and cover letters needed it.
 
-## 0.5.0
+## 0.5.0 - 2026-11-04
 
 **The legal check, run live.** `/legal` was run against the real CourtListener for the first time (three citations: found, caught under the wrong case, not verified) and the run is recorded in `docs/legal-live-verification.md`, repeatable with `npm run legal:live`. It exposed a defect, fixed here: a sentence-opening word such as "Also" was read as part of the case name, so a message said `not "Also Roe v. Wade"`.
 
@@ -69,7 +69,7 @@ Three checks for the part of a draft the figures check cannot see: where its sou
 
 **Live counter (opt-in).** `@extrafemi-ai/assay/share` (`shareTally`, `startSharing`) lets an app add its counts to the public counter on the project's home page, and the `tally` option on `createAssay`, `createValues`, `createRetractions`, `createLegal`, `createSupport` and `createLinkChecker` counts what they find. Off unless your code calls it; numbers only, never text; a failed report is never fatal. The counter is a small Cloudflare Worker (`worker/`) with a Durable Object, rate-limited per sender per day, keeping no addresses; it is self-reported and not verified. The home page shows it live.
 
-## 0.4.0
+## 0.4.0 - 2026-11-04
 
 New checks and tools for the gaps the first release named.
 
@@ -87,7 +87,7 @@ New checks and tools for the gaps the first release named.
 - `Http.json` can now send a header or a POST (used by CourtListener and Semantic Scholar).
 - A benchmark protocol (`docs/benchmark-protocol.md`) and instruments for building one with independent labellers: a blind sheet, Cohen's kappa between labellers, and Wilson intervals. The 30-item corpus is still not a benchmark.
 
-## 0.3.0
+## 0.3.0 - 2026-11-04
 
 **The first version published to npm.** 0.1.0 and 0.2.0 were development versions and were never released; everything in their sections below ships in 0.3.0. (0.2.0's text parsing had quadratic patterns, fixed here: do not look for it.)
 
@@ -111,7 +111,7 @@ New checks and tools for the gaps the first release named.
 
 **`@extrafemi-ai/assay/values`** (ported from Content Engine's reconciliation and Fieldstone's value states): `createValues`, `reconcile`, `worldBank`, `imf`, `seededSource`, `worldBankUrlInfo`. Unit and exact-period discipline; a model cross-check hook that can contradict but never verify; self-healing like citations (shape checks, breaker with `Retry-After`, self-test before a mismatch stands, stale-while-error series, `health()`).
 
-## 0.2.0
+## 0.2.0 - 2026-11-04
 
 Assay becomes a set of separate checks, each with its own entry point and each saying what it compares against.
 
@@ -122,7 +122,7 @@ Assay becomes a set of separate checks, each with its own entry point and each s
 - Checked against the originals: 3,000 generated texts extract the same figures as KeyStone's guard; the quote check accepts everything KeyStone's does.
 - A smoke test loads every entry point from the built package, in CI and before a release.
 
-## 0.1.0
+## 0.1.0 - 2026-11-04
 
 First release, extracted from Whetstone's citation checker.
 

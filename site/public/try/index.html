@@ -14,14 +14,15 @@
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Try the checks in your browser · Assay"><meta name="twitter:description" content="Check a quote against its source, a draft’s numbers against your materials, or tagged lines against approved facts. Nothing leaves your browser."><meta name="twitter:image" content="https://assay.extrafemi.com/assay-share-card-1200x630.png?v=d411f95f"><meta name="twitter:image:alt" content="Assay: catch what AI made up.">
 <meta name="author" content="Extrafemi Labs">
 <meta name="robots" content="index,follow,max-image-preview:large">
-<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Assay","item":"https://assay.extrafemi.com/"},{"@type":"ListItem","position":2,"name":"Try it","item":"https://assay.extrafemi.com/try/"}]},{"@type":"WebPage","@id":"https://assay.extrafemi.com/try/#page","url":"https://assay.extrafemi.com/try/","name":"Try the checks in your browser · Assay","description":"Check a quote against its source, a draft’s numbers against your materials, or tagged lines against approved facts. Nothing leaves your browser.","inLanguage":"en","isPartOf":{"@id":"https://assay.extrafemi.com/#site"},"publisher":{"@id":"https://assay.extrafemi.com/#org"},"dateModified":"2026-12-26","image":"https://assay.extrafemi.com/assay-share-card-1200x630.png?v=d411f95f"}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Assay","item":"https://assay.extrafemi.com/"},{"@type":"ListItem","position":2,"name":"Try it","item":"https://assay.extrafemi.com/try/"}]},{"@type":"WebPage","@id":"https://assay.extrafemi.com/try/#page","url":"https://assay.extrafemi.com/try/","name":"Try the checks in your browser · Assay","description":"Check a quote against its source, a draft’s numbers against your materials, or tagged lines against approved facts. Nothing leaves your browser.","inLanguage":"en","isPartOf":{"@id":"https://assay.extrafemi.com/#site"},"publisher":{"@id":"https://assay.extrafemi.com/#org"},"dateModified":"2026-12-29","image":"https://assay.extrafemi.com/assay-share-card-1200x630.png?v=d411f95f"}]}</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="/fonts/figtree-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/fonts/fonts.css">
-<link rel="stylesheet" href="/style.css?v=f4a057e6">
-<script src="/theme.js?v=f4a057e6"></script>
-<script src="/menu.js?v=f4a057e6" defer></script>
-<script type="module" src="/demo.js?v=f4a057e6"></script>
+<link rel="stylesheet" href="/style.css?v=cf52fc72">
+<script src="/theme.js?v=cf52fc72"></script>
+<script src="/menu.js?v=cf52fc72" defer></script>
+<script src="/motion.js?v=cf52fc72" defer></script>
+<script type="module" src="/demo.js?v=cf52fc72"></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -29,6 +30,7 @@
 <main class="col page" id="main"><h1>Try the offline checks</h1>
 <p class="lede">These run in your browser, with the same code as the package. Nothing you type leaves this page: its security policy does not allow it to make a request at all.</p>
 <p class="caught" id="caught" hidden><span>Fake or unsupported things caught here, on this device: <strong id="caught-n">0</strong></span><button type="button" class="linkbtn" id="caught-reset">Reset</button><small>Counted when you finish editing a box. Kept in this browser only and never sent anywhere: this page cannot make a request.</small></p>
+<div class="picker"><label for="pick">Choose a check</label><select id="pick"><option value="t-quotes">Quotes: is this quote really in the source?</option><option value="t-figures">Figures: did I make up a number?</option><option value="t-grounding">Grounding: does every number trace to an approved fact?</option></select></div>
 <div class="tools" id="tools">
 <section class="tool" id="t-quotes"><h2>Quotes</h2><p class="sub tight">Is each quote really in the source text? One quote per line.</p><div><label for="q-source">Source text</label><textarea id="q-source" rows="4" spellcheck="false">We offer visa sponsorship for this role. Relocation support is available for senior staff only.</textarea></div><div><label for="q-quotes">Quotes to check</label><textarea id="q-quotes" rows="3" spellcheck="false">We offer visa sponsorship for this role
 Relocation is available for all staff</textarea></div><div class="results" id="t-quotes-out" aria-live="polite"></div></section>
