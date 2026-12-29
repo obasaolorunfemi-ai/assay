@@ -6,6 +6,7 @@ Versions before 1.0 may change between minor releases; each change that could br
 
 - **Fixed: citation tags whose fields are split by `|` are now read.** `[Author, 2019, "Title" | Journal | URL: …]` came out with the journal and link inside the author's name, and an approximate tag written `[CITATION, approximate: …]` was not recognised as approximate. The em dash form works as before.
 - **New: `@extrafemi-ai/assay/guard`.** The guardrails around a model, from Fieldstone and Whetstone: `citationRules` for the prompt, `stripToolCalls` and `isAnswer` for pretend tool calls, `findUntagged` for references named without a tag, and `claimsBeforeTags` for the figure stated in front of a tag.
+- **New: `@extrafemi-ai/assay/official`** (opt-in). World Bank documents, SEC filings and Guardian articles, for citations that name them. Unlike the loose lookups in Fieldstone that they replace, a record counts only when the organisation, year and whole title (for a filing: company, form and year) match; anything the records cannot settle is `unavailable`, and the academic indexes are not asked to vouch for these citations. Sources of your own can do the same with `applies`, `cannotTell` and `identical`.
 - **New: `@extrafemi-ai/assay/research`.** `searchPapers` finds real papers for a claim (retracted and abstract-less ones left out), `promptBlock` puts them in front of the model without links to garble, and `searchSource` lets the citation check match against them. It sends the claim to OpenAlex or Europe PMC.
 
 ## 0.9.0

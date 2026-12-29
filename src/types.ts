@@ -45,6 +45,8 @@ export interface Candidate {
   authors: string[];
   year: number;
   doi: string;
+  /** Set by a source that has itself established this is the cited work (by company, form and year, say), so titles are not compared again. */
+  identical?: boolean;
   /** True for a journal article (year and journal are only compared for these). */
   article: boolean;
   venue: string;

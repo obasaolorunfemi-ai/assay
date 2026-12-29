@@ -1,9 +1,16 @@
 import type { Http, HttpResult } from './http.js';
-import type { Candidate } from './types.js';
+import type { Candidate, Citation } from './types.js';
 import { nameKey, mainTitle } from './text.js';
 
 /** What a source is asked: a title, and the first author's surname as written. */
-export interface SearchQuery { title: string; surname: string }
+export interface SearchQuery {
+  title: string;
+  surname: string;
+  /** The rest of the citation, for sources that need it. */
+  authors?: string;
+  year?: string;
+  venue?: string;
+}
 export interface SearchResult {
   /** False when the source could not be reached, was throttled, or answered with something that is not what it normally sends. That says nothing about the citation. */
   ok: boolean;
@@ -12,6 +19,8 @@ export interface SearchResult {
   retryAfterMs?: number;
   /** Why it was not ok, in a few words (for `health()`). */
   problem?: string;
+  /** The source answered, but its records cannot settle this citation, and why. Never counted as "no such work", and not held against the source. */
+  cannotTell?: string;
 }
 /** What a source is given besides the query. */
 export interface SourceContext {
@@ -21,7 +30,7 @@ export interface SourceContext {
   keys: Record<string, string>;
 }
 /** A work that certainly exists, which a healthy source can find. Before a source's "not found" is believed, it is asked for this. */
-export interface Canary { title: string; surname: string; authors: string[] }
+export interface Canary { title: string; surname: string; authors: string[]; year?: string; venue?: string; /** The authors as a citation would write them. */ by?: string }
 
 /** A place that can be asked "is there a work with this title by this author?". Add your own by implementing this. */
 export interface SearchSource {
@@ -30,6 +39,9 @@ export interface SearchSource {
   authorMode?: 'family' | 'display';
   /** A known work. Without one, the source's "no match" is believed as it stands. */
   canary?: Canary;
+  /** Set on a source that holds one organisation's own records: true for citations of its work. Such a source is asked about nothing else, and when it
+   *  applies, only the sources that apply are asked. Left out: a general index. */
+  applies?(c: Citation): boolean;
   search(q: SearchQuery, http: Http, ctx: SourceContext): Promise<SearchResult>;
 }
 

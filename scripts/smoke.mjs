@@ -15,6 +15,7 @@ import * as tally from '@extrafemi-ai/assay/tally';
 import * as errorlog from '@extrafemi-ai/assay/errorlog';
 import * as guard from '@extrafemi-ai/assay/guard';
 import * as research from '@extrafemi-ai/assay/research';
+import * as official from '@extrafemi-ai/assay/official';
 import * as share from '@extrafemi-ai/assay/share';
 import * as names from '@extrafemi-ai/assay/names';
 import * as claims from '@extrafemi-ai/assay/claims';
@@ -83,6 +84,7 @@ const log = errorlog.createErrorLog(); quotes.checkQuotes([{ quote: 'an invented
 need(log.entries({ kind: 'missing' }).length === 1, 'error log keeps what was caught, with its kind');
 need(guard.findUntagged('Firms grow (Okonkwo, 2021).').length === 1 && guard.stripToolCalls('<search>x</search> yes') === 'yes', 'guard finds an untagged reference and cuts a pretend tool call');
 need(typeof research.searchPapers === 'function' && research.promptBlock({ how: 'failed', terms: [], sources: [], when: '' }) === '', 'research exports');
+need(official.officialSources.length === 3 && official.officialSources.every((s) => typeof s.applies === 'function'), 'official sources export');
 need(typeof share.shareTally === 'function' && typeof share.startSharing === 'function' && share.COUNTED_CHECKS.includes('quotes'), 'share exports');
 const sent = []; const t2 = tally.createTally(); t2.add('quotes', quotes.checkQuotes([{ quote: 'an invented quote nobody wrote', source: 'something else' }]));
 const shared = await share.shareTally(t2, { url: 'https://counter.example/api/count', fetch: async (u, i) => { sent.push(JSON.parse(i.body)); return { ok: true, status: 202 }; } });
