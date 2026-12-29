@@ -338,7 +338,8 @@ const V8 = sums.digest('hex').slice(0, 8);
 
 /* ---------- search and social: one place for each page's title and description, and the structured data derived from it ---------- */
 const SITE_UPDATED = JSON.parse(readFileSync(join(here, 'site.json'), 'utf8')).updated;   // bump when the content changes: it is the sitemap's lastmod
-const CARD = `${SITE}/assay-share-card-1200x630.png`;
+// Social sites keep a preview image by its address, so the address changes when the picture does.
+const CARD = `${SITE}/assay-share-card-1200x630.png?v=${createHash('sha256').update(readFileSync(join(src, 'assay-share-card-1200x630.png'))).digest('hex').slice(0, 8)}`;
 const SEO = {
   '/': { title: 'Assay: catch fake citations, quotes and numbers in AI text', desc: 'Free, open-source checks for AI-written text: invented citations, quotes that are not in the source, and numbers nobody supplied. Runs in your browser.' },
   '/cases/': { title: 'AI hallucination cases and what they cost · Assay', desc: 'Documented court, tribunal and report cases where AI made things up, with sourced costs and an honest verdict on whether Assay would have caught each.', crumb: 'Cases', type: 'CollectionPage' },
