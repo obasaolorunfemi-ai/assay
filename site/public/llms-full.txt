@@ -20,6 +20,8 @@ entry point, and you use only the ones your scenario needs.
 | **draft** | all of the above and figures, in one call | **no** | `@extrafemi-ai/assay/draft` |
 | **gate** | a policy about sources: is each claim sourced well enough to be stated? | **no** | `@extrafemi-ai/assay/gate` |
 | **grounding** | a list of approved claims: does every figure in a draft trace to one, and match it? | **no** | `@extrafemi-ai/assay/grounding` |
+| **guard** | the model's own text: pretend tool calls, references named without a tag, and the figure stated in front of each tag; and the citation rules for your prompt | **no** | `@extrafemi-ai/assay/guard` |
+| **research** | OpenAlex and Europe PMC: real papers to put in front of the model before it answers | yes | `@extrafemi-ai/assay/research` |
 | **links** | the live web: is the page there? (server-side only) | yes | `@extrafemi-ai/assay/links` |
 | **values** | a source's own data (World Bank, IMF, Eurostat, Our World in Data, ILOSTAT, WHO, any statistics service you add, or figures you seeded): does the number match, for that year? | yes | `@extrafemi-ai/assay/values` |
 | **support** | a source text you supply: does it actually *back* this sentence? (you supply the model that judges; Assay verifies its evidence) | **no** (your judge may) | `@extrafemi-ai/assay/support` |
@@ -169,6 +171,35 @@ const assay = createAssay({ sources: [...defaultSources, myIndex], keys: { myrep
 **For numbers**, `jsonValueSource` does the same for a statistics service (the address takes `{geo}`, `{from}`, `{to}` and `{indicator}`; the figures are multiplied by `magnitude` so "in millions" compares as a full value).
 
 **With code**, implement `SearchSource` (`{ name, canary, search(query, http, ctx) }`), or for numbers `ValueSource`, or `seededSource` for figures a person read off a primary publication. Add the source to your own scheduled check with `createAssay({ sources }).health()`: it will tell you when your source starts answering wrongly. To add a source to Assay itself, open a pull request with the source, a fixture recorded from the real service, a self-test, and a note of whether it was verified live.
+
+## Guarding the model
+
+Checking afterwards is one half. These are the guardrails Fieldstone and Whetstone put around the model itself.
+
+```ts
+import { citationRules, stripToolCalls, isAnswer, findUntagged, claimsBeforeTags } from '@extrafemi-ai/assay/guard';
+
+const system = `${yourPrompt}\n\n${citationRules({ tools: false })}`;   // the tag format Assay reads, and no inventing
+if (!isAnswer(reply)) { /* it only pretended to search: ask again, or ask another model */ }
+const text = stripToolCalls(reply);
+findUntagged(text);        // ['Okonkwo, 2021']: named with no tag, so no check will see it
+for (const { claim } of claimsBeforeTags(text)) await values.check(claim);   // a live link can carry a wrong number
+```
+
+`claimsBeforeTags` needs a country, a year and a figure in the sentence, and guesses none of them. It knows Nigeria, Ghana, Kenya, South Africa and Egypt; pass `places` for more.
+
+**Real papers first.** A model asked to support a claim from memory invents. Show it what exists instead:
+
+```ts
+import { searchPapers, promptBlock, searchSource } from '@extrafemi-ai/assay/research';
+import { createAssay, defaultSources } from '@extrafemi-ai/assay';
+
+const found = await searchPapers(claim);                  // { how, sources, when }
+const system = `${yourPrompt}\n\n${promptBlock(found)}`;   // titles and abstracts, no links to garble
+const assay = createAssay({ sources: [searchSource(found), ...defaultSources] });   // cited papers are matched against these records first
+```
+
+Retracted papers and papers with no abstract are left out. `how: 'none'` means the search found nothing, which is not proof that nothing exists; `'failed'` means it could not look. This sends the claim (up to 500 characters) to OpenAlex, or key words from it to Europe PMC, so do not use it on confidential text.
 
 ## Gate
 
@@ -577,7 +608,7 @@ Read this before you trust a green tick.
 
 Only the author names, title, year and link of each citation are sent, never the surrounding text. They go to: CrossRef,
 OpenAlex, Open Library, doi.org, DataCite and PubMed (the last three only when a link calls for them). Nothing is sent anywhere else,
-and nothing is logged.
+and nothing is logged. That is the citation check. The research search, if you call it, sends the claim itself to OpenAlex, or key words from it to Europe PMC.
 
 ## Origin
 
@@ -608,7 +639,7 @@ of this repository. Say what you found, how to reproduce it, and which version. 
 - **Small.** Read it before you depend on it.
 - **Pinned build.** Third-party GitHub Actions are pinned to a commit; Dependabot proposes updates.
 - **Your keys stay yours.** An OpenAlex key is sent to OpenAlex only. Your `mailto` is sent to CrossRef and OpenAlex only.
-- **No logging, no telemetry.** Citations, the text around them and results are never stored or sent anywhere but the sources named in the README. The default cache is in memory. An error log (`@extrafemi-ai/assay/errorlog`), if you create one, holds the text of what was caught, in memory, and passes it only to the function you give it. The one exception to sending nothing is opt-in: `shareTally` / `startSharing` (`@extrafemi-ai/assay/share`) send a handful of counts to the public counter, but only if your code calls them. They send numbers per check, never text, and nothing in Assay calls them for you.
+- **No logging, no telemetry.** Citations, the text around them and results are never stored or sent anywhere but the sources named in the README. The default cache is in memory. The research search (`@extrafemi-ai/assay/research`), if you call it, sends the claim to OpenAlex, or key words from it to Europe PMC. An error log (`@extrafemi-ai/assay/errorlog`), if you create one, holds the text of what was caught, in memory, and passes it only to the function you give it. The one exception to sending nothing is opt-in: `shareTally` / `startSharing` (`@extrafemi-ai/assay/share`) send a handful of counts to the public counter, but only if your code calls them. They send numbers per check, never text, and nothing in Assay calls them for you.
 
 ## How it is published
 
