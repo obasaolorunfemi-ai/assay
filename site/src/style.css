@@ -507,7 +507,7 @@ blockquote.cite { margin: 1rem 0 1.4rem; padding: .9rem 1.2rem; border-left: 4px
 .slide .imp { font-size: .85rem; color: var(--ink-3); }
 .deck-progress { display: none; }
 .deck.live { display: grid; grid-template-columns: minmax(0, 1fr); gap: .8rem 0; touch-action: pan-y; cursor: grab; }
-.deck.live .slide { grid-area: 1 / 1; aspect-ratio: 1; visibility: hidden; opacity: 0; transform: translateX(28px); transition: opacity .45s ease, transform .45s ease, visibility 0s .45s; }
+.deck.live .slide { grid-area: 1 / 1; aspect-ratio: 1; visibility: hidden; opacity: 0; transform: translateY(14px); transition: opacity .45s ease, transform .45s ease, visibility 0s .45s; }
 .deck.live .slide.on { visibility: visible; opacity: 1; transform: none; transition: opacity .55s ease .1s, transform .55s ease .1s, visibility 0s; }
 .deck.live .slide details[open] { position: absolute; inset: 0; overflow: auto; background: var(--glass-strong); padding: 1.3rem 1.5rem; cursor: auto; }
 .deck.live .deck-progress { display: flex; align-items: center; gap: 1rem; color: var(--ink-3); font-size: .9rem; font-variant-numeric: tabular-nums; }
