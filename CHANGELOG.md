@@ -2,7 +2,7 @@
 
 Versions before 1.0 may change between minor releases; each change that could break a caller is marked **breaking**.
 
-## Unreleased
+## 0.12.0
 
 - **`findUntagged` gives an organisation its whole name.** "Boston Consulting Group argues that…" came back as "Group", and "The World Bank argues that…" as "Bank".
 - **More verbs are read.** "Bongomin and Ntayi say / said / warn / name / identify / rank…" and "World Bank demonstrates / projects / supports / documents that…" passed with no warning. Verbs people also use in ordinary talk count only before "that".
