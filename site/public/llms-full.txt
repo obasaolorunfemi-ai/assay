@@ -46,6 +46,7 @@ first two. Assay asks more.
   authors cited, both must be on the same record.
 - **Checks the link it gives.** A DOI, an SSRN abstract, an arXiv paper or a PubMed link is looked up in the registry that holds it.
   A real paper with an invented DOI is called out, with the closest real DOI offered.
+- **Does not vouch for a subtitle it has not seen.** Indexes often hold a main title alone. If no record shows the subtitle a citation gives, the paper is `found` to be checked, with `subtitleUnconfirmed: true`, not reported as an exact match. A genuine subtitle that no index records is flagged the same way.
 - **Notices a paper cited wrongly.** The journal or year in the record differs from the citation (journal articles only).
 - **Tells "not found" from "could not look".** If a source is throttled or down, the result is `unavailable`, never an accusation.
 - **Acts on the result.** One summary line, a verdict for each citation in plain words, and `strip()` to take failed citations out.
@@ -225,7 +226,7 @@ A record counts only when it **is** the thing cited. Something alike is not a ma
 | SEC EDGAR | a citation naming a filing form (10-K, 10-Q, 8-K, 20-F, 40-F, 6-K, S-1, DEF 14A) and SEC, EDGAR or sec.gov | the company by its exact name filed that form for that year, and the title says nothing more than that |
 | The Guardian | a citation of The Guardian (UK) | the headline is the same, in that year, and a named writer is on the byline |
 
-**Their records settle it.** Such a citation is not also put to the academic indexes, which match on a similar title, or on a title without its subtitle, and would pass an invented one. What the records cannot settle is `unavailable`, never `found`: a company not on SEC's current list (delisted or private), a filing title that claims more than the list shows, no Guardian key, or the service not answering (the World Bank's search sometimes does not). A report the World Bank's search does not hold under that exact title is `notfound`. SEC is server-side only.
+**Their records settle it.** Such a citation is not also put to the academic indexes, which match on a similar title, do not compare a book's year, and would let an invented one through. What the records cannot settle is `unavailable`, never `found`: a company not on SEC's current list (delisted or private), a filing title that claims more than the list shows, no Guardian key, or the service not answering (the World Bank's search sometimes does not). A report the World Bank's search does not hold under that exact title is `notfound`. SEC is server-side only.
 
 ## Gate
 

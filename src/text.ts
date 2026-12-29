@@ -58,6 +58,17 @@ export function titleSimilarity(a: string, b: string): number {
   return best;
 }
 
+/**
+ * The cited title has a subtitle, the record has the same main title, and the record does not show that subtitle. `titleSimilarity` compares main
+ * titles when a record has no subtitle, which is right for finding the work and wrong for vouching for the words after the colon: they may be invented.
+ */
+export function subtitleUnconfirmed(cited: string, record: string): boolean {
+  const main = mainTitle(cited);
+  if (main.length === cited.length || significantWords(main).join(' ') !== significantWords(mainTitle(record)).join(' ')) return false;
+  const shown = new Set(significantWords(record));
+  return significantWords(cited.slice(main.length + 1)).some((w) => !shown.has(w));
+}
+
 /** How alike two journal names are, by their meaningful words. */
 export function venueSimilarity(a: string, b: string): number {
   const sa = new Set(significantWords(a)), sb = new Set(significantWords(b));

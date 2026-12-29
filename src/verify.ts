@@ -1,7 +1,7 @@
 import type { Http } from './http.js';
 import type { Candidate, Citation, KeyValueStore, Status, Verdict } from './types.js';
 import { splitAuthors } from './parse.js';
-import { nameKey, significantWords, titleSimilarity, venueSimilarity, TITLE_EXACT_THRESHOLD, TITLE_MATCH_THRESHOLD } from './text.js';
+import { nameKey, significantWords, subtitleUnconfirmed, titleSimilarity, venueSimilarity, mainTitle, TITLE_EXACT_THRESHOLD, TITLE_MATCH_THRESHOLD } from './text.js';
 import { countAuthorMatches, openalexKey, type SearchSource } from './sources.js';
 import { checkLink } from './links.js';
 import { bucketOf, messageFor, suggestedDoiOf } from './verdict.js';
@@ -18,14 +18,14 @@ export interface Ctx {
 }
 
 /** What is worth caching about a check: everything but the citation itself. */
-type Core = Pick<Verdict, 'status' | 'source' | 'exact' | 'match' | 'notes' | 'linkState' | 'suggestedDoi' | 'reason'>;
+type Core = Pick<Verdict, 'status' | 'source' | 'exact' | 'subtitleUnconfirmed' | 'match' | 'notes' | 'linkState' | 'suggestedDoi' | 'reason'>;
 interface Entry { core: Core; at: number }
 
 export function cacheKey(c: Citation): string {
-  if (c.tier === 'approximate') return 'assay:v2:approx|' + c.raw.toLowerCase().slice(0, 120);
+  if (c.tier === 'approximate') return 'assay:v3:approx|' + c.raw.toLowerCase().slice(0, 120);
   const sn = splitAuthors(c.authors).map((s) => nameKey(s.split(/\s+/).pop())).filter(Boolean);
   // The link is part of the key: "found, and its DOI is right" and "found, but its DOI is invented" are different answers about the same paper.
-  return 'assay:v2:' + sn.slice(0, 3).join('+') + '|' + (parseInt(c.year, 10) || 'nd') + '|' + (c.title || '').toLowerCase().slice(0, 80) + '|' + (c.url || '').toLowerCase().slice(0, 160);
+  return 'assay:v3:' + sn.slice(0, 3).join('+') + '|' + (parseInt(c.year, 10) || 'nd') + '|' + (c.title || '').toLowerCase().slice(0, 300) + '|' + (c.url || '').toLowerCase().slice(0, 160);
 }
 
 /** An answer worth keeping and worth serving later: a real conclusion, not "could not tell". */
@@ -89,7 +89,7 @@ async function core(c: Citation, ctx: Ctx): Promise<{ core: Core; searched: stri
   // A citation naming 2+ authors must match at least 2 of them on the SAME record to count as found: a single shared surname is
   // not enough. A real run resolved "Lesthaeghe & van de Kaa (1986)" against a same-titled SOLO Lesthaeghe paper from another year.
   const required = surnames.length <= 1 ? 1 : 2;
-  let bestSim = 0, bestSource = '', best: Candidate | null = null, authorSeen = false, anyOk = false;
+  let bestSim = 0, bestSource = '', best: Candidate | null = null, doubt = false, authorSeen = false, anyOk = false;
   const problems: string[] = [];
   const answered: SearchSource[] = [];
   const searched: string[] = [];
@@ -97,7 +97,8 @@ async function core(c: Citation, ctx: Ctx): Promise<{ core: Core; searched: stri
   // without its subtitle, and would pass an invented one.
   const own = ctx.sources.filter((s) => s.applies?.(c));
   for (const src of own.length ? own : ctx.sources.filter((s) => !s.applies)) {
-    if (bestSim >= TITLE_MATCH_THRESHOLD) break;
+    // A subtitle one index does not show, another may: keep asking until one does.
+    if (bestSim >= TITLE_MATCH_THRESHOLD && !doubt) break;
     searched.push(src.name);
     // A source that is being left alone (down, or throttled until later) is not asked. That is not "no match" either.
     if (!ctx.health.allow(src.name)) { problems.push(`${src.name} is being given time to recover`); continue; }
@@ -109,21 +110,31 @@ async function core(c: Citation, ctx: Ctx): Promise<{ core: Core; searched: stri
     for (const cand of r.candidates) {
       const matched = countAuthorMatches(surnames, cand.authors, src.authorMode ?? 'display');
       if (matched > 0) authorSeen = true;
-      const sim = cand.identical ? 1 : titleSimilarity(c.title, cand.title);
+      const unshown = !cand.identical && subtitleUnconfirmed(c.title, cand.title);
+      let sim = cand.identical ? 1 : titleSimilarity(c.title, cand.title);
+      // The same main title under another subtitle: most likely the work meant, with the subtitle wrong. Found, but to be checked.
+      if (unshown && significantWords(mainTitle(c.title)).length >= 2) sim = Math.max(sim, TITLE_MATCH_THRESHOLD);
       if (sim < TITLE_MATCH_THRESHOLD || matched < required) continue;
       // Equal titles (a reprint, a working-paper version): the one whose year is nearest the cited year wins.
       const tie = best !== null && Math.abs(sim - bestSim) < 1e-9 && yearGap(cand, c) < yearGap(best, c);
-      if (sim > bestSim + 1e-9 || tie) { bestSim = sim; bestSource = src.name; best = cand; }
+      // A record that shows the subtitle beats one that does not.
+      const better = best === null || (doubt !== unshown ? doubt : sim > bestSim + 1e-9 || tie);
+      if (better) { bestSim = sim; bestSource = src.name; best = cand; doubt = unshown; }
     }
   }
   if (bestSim >= TITLE_MATCH_THRESHOLD && best) {
-    const out: Core = { status: 'found', source: bestSource, exact: bestSim >= TITLE_EXACT_THRESHOLD, match: best, notes: metaNotes(c, best) };
+    const out: Core = { status: 'found', source: bestSource, exact: !doubt && bestSim >= TITLE_EXACT_THRESHOLD, match: best, notes: metaNotes(c, best), ...(doubt ? { subtitleUnconfirmed: true } : {}) };
     const link = await checkLink(c, ctx.http, ctx.mailto);
     if (link.state === 'dead' || link.state === 'wrong') {
       out.status = 'badlink'; out.linkState = link.state; out.suggestedDoi = suggestedDoiOf(best.doi);
     } else if (link.state === 'direct') out.notes.push('the link is not checked: open it and confirm it is this paper');
     // The DOI the citation gave names its own record: year and journal are compared against THAT, not against a reprint the search happened to return.
-    else if (link.state === 'ok' && link.record) out.notes = metaNotes(c, { ...best, ...link.record });
+    else if (link.state === 'ok' && link.record) {
+      out.notes = metaNotes(c, { ...best, ...link.record });
+      // The DOI's own record may show the subtitle the search results did not.
+      const title = link.record.title;
+      if (doubt && title && !subtitleUnconfirmed(c.title, title) && titleSimilarity(c.title, title) >= TITLE_EXACT_THRESHOLD) { delete out.subtitleUnconfirmed; out.exact = true; out.match = { ...best, title }; }
+    }
     return { core: out, searched };
   }
   // "Not found" is an accusation, so it needs every source to have answered, and each to have passed its self-test.

@@ -62,6 +62,12 @@ export function failed(r: HttpResult, problem?: string): SearchResult {
   return { ok: false, candidates: [], problem: why, ...(r.retryAfterMs !== undefined ? { retryAfterMs: r.retryAfterMs } : {}) };
 }
 
+/** Some indexes keep a subtitle in a field of its own. Without it, a genuine subtitle could not be told from an invented one. */
+export const withSubtitle = (title: string, subtitle: unknown): string => {
+  const s = plainTitle(subtitle);
+  return title && s && !nameKey(title).includes(nameKey(s)) ? `${title}: ${s}` : title;
+};
+
 /** CrossRef: the broadest index of journal articles. */
 export const crossref: SearchSource = {
   name: 'CrossRef',
@@ -74,7 +80,7 @@ export const crossref: SearchSource = {
     return {
       ok: true,
       candidates: items.map((it: any) => ({
-        title: plainTitle(arr(it.title)[0]),
+        title: withSubtitle(plainTitle(arr(it.title)[0]), arr(it.subtitle)[0]),
         authors: arr(it.author).map((a) => a.family || '').filter(Boolean),
         year: it.issued?.['date-parts']?.[0]?.[0] || 0,
         doi: it.DOI || '',
@@ -112,12 +118,12 @@ export const openlibrary: SearchSource = {
   name: 'Open Library',
   canary: { title: 'Why Nations Fail', surname: 'Acemoglu', authors: ['Daron Acemoglu'] },
   async search(q, http) {
-    const r = await http.json(`https://openlibrary.org/search.json?title=${encodeURIComponent(mainTitle(q.title).trim())}&author=${encodeURIComponent(q.surname)}&limit=10&fields=title,author_name,first_publish_year`);
+    const r = await http.json(`https://openlibrary.org/search.json?title=${encodeURIComponent(mainTitle(q.title).trim())}&author=${encodeURIComponent(q.surname)}&limit=10&fields=title,subtitle,author_name,first_publish_year`);
     const docs = (r.body as any)?.docs;
     if (!r.ok || !Array.isArray(docs)) return failed(r);
     return {
       ok: true,
-      candidates: docs.map((d: any) => ({ title: d.title || '', authors: arr(d.author_name), year: d.first_publish_year || 0, doi: '', article: false, venue: '' })),
+      candidates: docs.map((d: any) => ({ title: withSubtitle(d.title || '', d.subtitle), authors: arr(d.author_name), year: d.first_publish_year || 0, doi: '', article: false, venue: '' })),
     };
   },
 };

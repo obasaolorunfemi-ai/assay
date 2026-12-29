@@ -14,6 +14,7 @@ function net(replies: Record<string, unknown>) {
   }) as unknown as typeof globalThis.fetch;
   return { asked, fetch };
 }
+const host = (u: string) => new URL(u).hostname;
 async function verdict(tag: string, replies: Record<string, unknown>, extra: Partial<CreateOptions> = {}) {
   const n = net(replies);
   const assay = createAssay({ sources: [...officialSources, ...defaultSources], selfTest: false, fetch: n.fetch, ...extra });
@@ -36,13 +37,13 @@ describe('World Bank documents', () => {
     for (const tag of [wb('World Development Report 2019: The Vanishing Nature of Work'), wb('World Development Report 2019: The Changing Nature of Work', 2012), wb('Development Report on the Changing Nature of Work'), wb('Nigeria Development Update: Reforms Have Failed', 2023)]) {
       const v = await verdict(tag, worldbank);
       expect([tag, v.status]).toEqual([tag, 'notfound']);
-      expect(v.asked.every((u) => u.includes('search.worldbank.org'))).toBe(true);
+      expect(v.asked.every((u) => host(u) === 'search.worldbank.org')).toBe(true);
     }
   });
   it('is not asked about a paper by people, or by the Bank and someone else', async () => {
     for (const who of ['Okafor', 'World Bank & Okafor']) {
       const v = await verdict(`[${who}, 2019, "Mobile money and informal traders" | World Bank]`, worldbank);
-      expect(v.asked.some((u) => u.includes('search.worldbank.org'))).toBe(false);
+      expect(v.asked.some((u) => host(u) === 'search.worldbank.org')).toBe(false);
     }
   });
   it('says it could not tell when the records cannot be reached', async () => {
@@ -76,7 +77,7 @@ describe('SEC filings', () => {
   });
   it('is not asked about a paper that only mentions a form', async () => {
     const v = await verdict('[Li, 2019, "What investors read in a 10-K" | Journal of Accounting]', sec);
-    expect(v.asked.some((u) => u.includes('sec.gov'))).toBe(false);
+    expect(v.asked.some((u) => host(u).endsWith('.sec.gov'))).toBe(false);
   });
 });
 
