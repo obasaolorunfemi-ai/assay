@@ -529,8 +529,8 @@ blockquote.cite { margin: 1rem 0 1.4rem; padding: .9rem 1.2rem; border-left: 4px
 .finder-count:empty { display: none; }
 @media (min-width: 48rem) {
   .js .finder { position: sticky; top: 5.4rem; z-index: 10; padding: .6rem; background: color-mix(in srgb, var(--paper) 86%, transparent); border: 1px solid var(--glass-edge); border-radius: var(--r); box-shadow: var(--lift); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
-  html:has(.finder) { scroll-padding-top: 10.5rem; }
-  .finder ~ .page-grid .toc-side { top: 10.5rem; max-height: calc(100vh - 12rem); }
+  html:has(.finder) { scroll-padding-top: 12.5rem; }
+  .finder ~ .page-grid .toc-side { top: 12.5rem; max-height: calc(100vh - 14rem); }
 }
 [data-item][hidden], [data-item] [hidden], .toc-side li[hidden], .toc-top li[hidden], section.band[hidden] { display: none !important; }
 ::highlight(find) { background-color: var(--warn-wash); color: var(--warn); }
