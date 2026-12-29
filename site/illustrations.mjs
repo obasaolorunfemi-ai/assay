@@ -18,6 +18,18 @@ export const ILL = {
     <path class="draw t24 line" pathLength="1" d="M134 87 C168 87 168 139 200 139"/>
     ${stamp(42, 26, 134, 94, '✓ A record exists', true)}`),
 
+  citationsMissing: svg('A citation card is looked up in three public record collections, none of them holds it, and it is marked as having no record.', `
+    <rect class="pane" x="12" y="52" width="122" height="70" rx="9"/>
+    ${T(24, 76, 'Smith, 2021', 'tx b')}${T(24, 94, '“A title the author', 'tx s')}${T(24, 106, 'never wrote”', 'tx s')}
+    <rect class="pane2" x="200" y="22" width="108" height="34" rx="8"/>${T(248, 43, 'CrossRef', 'tx c')}
+    <rect class="pane2" x="200" y="72" width="108" height="34" rx="8"/>${T(248, 93, 'OpenAlex', 'tx c')}
+    <rect class="pane2" x="200" y="122" width="108" height="34" rx="8"/>${T(248, 143, 'Open Library', 'tx c')}
+    <path class="draw t8 line bad" pathLength="1" d="M134 87 C168 87 168 39 200 39"/>
+    <path class="draw t16 line bad" pathLength="1" d="M134 87 L200 89"/>
+    <path class="draw t24 line bad" pathLength="1" d="M134 87 C168 87 168 139 200 139"/>
+    ${T(295, 44, '✕', 'tx c badtx pop t20')}${T(295, 94, '✕', 'tx c badtx pop t28')}${T(295, 144, '✕', 'tx c badtx pop t36')}
+    ${stamp(48, 24, 134, 98, '✕ No record', false)}`),
+
   quotes: svg('A search bar sweeps down a source text looking for a quote, finds nothing, and the quote is marked not in the text.', `
     <rect class="pane" x="12" y="14" width="190" height="162" rx="9"/>
     ${[[160, 32], [150, 52], [168, 72], [118, 92], [156, 112], [140, 132], [96, 152]].map(([w, y]) => `<rect class="ln" x="26" y="${y}" width="${w}" height="7" rx="3.5"/>`).join('')}

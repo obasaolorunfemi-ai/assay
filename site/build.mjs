@@ -332,7 +332,7 @@ const foot = `<footer class="site-foot">
 </footer>`;
 
 const sums = createHash('sha256');
-for (const f of ['style.css', 'theme.js', 'menu.js', 'demo.js', 'anim.js', 'counter.js']) sums.update(readFileSync(join(src, f)));
+for (const f of ['style.css', 'theme.js', 'menu.js', 'demo.js', 'anim.js', 'counter.js', 'motion.js', 'slides.js', 'search.js']) sums.update(readFileSync(join(src, f)));
 sums.update(animCss);
 const V8 = sums.digest('hex').slice(0, 8);
 
@@ -398,7 +398,8 @@ ${ld}<link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/fonts/fonts.css">
 <link rel="stylesheet" href="/style.css?v=${V8}">
 <script src="/theme.js?v=${V8}"></script>
-<script src="/menu.js?v=${V8}" defer></script>${scripts}
+<script src="/menu.js?v=${V8}" defer></script>
+<script src="/motion.js?v=${V8}" defer></script>${scripts}
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -410,19 +411,37 @@ ${foot}
 `;
 }
 const tocOf = (html) => [...html.matchAll(/<h2 id="([^"]+)"[^>]*>(.*?)<\/h2>/g)].map((m) => [m[1], stripTags(m[2])]);
-const doc = (h1, lede, inner, kicker = '', byline = '', cls = '') => {
+const niceDate = (d) => new Date(`${d}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+const timeTag = (d) => `<time datetime="${d}">${niceDate(d)}</time>`;
+// Each top-level heading and what follows it, as one unit the search box can show or hide.
+const sectioned = (html) => html.split(/(?=<h2 )/).map((part) => (part.startsWith('<h2 ') ? `<section data-item>${part}</section>` : part)).join('');
+const finder = (what, noun, extra = '') => `<div class="finder" data-noun="${noun}"><div class="finder-box"><label class="sr" for="find">Search ${what}</label><input id="find" type="search" placeholder="Search ${what}" autocomplete="off">${extra}</div><p class="finder-count" id="find-count" aria-live="polite"></p></div>`;
+const RELEASES = [...readFileSync(join(root, 'CHANGELOG.md'), 'utf8').matchAll(/^## (.*)$/gm)].map((m) => {
+  const r = m[1].match(/^(\S+) - (\d{4}-\d{2}-\d{2})$/);
+  assert.ok(r, `CHANGELOG heading "## ${m[1]}" needs a date: ## <version> - YYYY-MM-DD`);
+  return { version: r[1], date: r[2] };
+});
+assert.equal(RELEASES[0].version, pkg.version, 'the newest CHANGELOG entry is not the package version');
+const RELEASED = `<p class="dated">Describes Assay ${esc(pkg.version)}, released ${timeTag(RELEASES[0].date)}.</p>`;
+const CASES_UPDATED = '2026-11-04';   // bump when a case changes
+
+const doc = (h1, lede, inner, kicker = '', byline = '', cls = '', { after = '', side = true } = {}) => {
   const toc = tocOf(inner);
   const list = `<ol>${toc.map(([id, t]) => `<li><a href="#${id}">${t}</a></li>`).join('')}</ol>`;
-  const grid = toc.length >= 3
+  const grid = side && toc.length >= 3
     ? `<details class="toc-top"><summary>On this page</summary>${list}</details><div class="page-grid"><nav class="toc-side" aria-label="On this page"><p class="toc-title">On this page</p>${list}</nav><div class="prose">${inner}</div></div>`
     : `<div class="prose">${inner}</div>`;
-  return `<main class="col page${cls ? ' ' + cls : ''}" id="main">${kicker ? `<p class="tag"><a href="/paper/">Technical paper</a> · ${kicker}</p>` : ''}<h1>${h1}</h1>${byline ? `<p class="authors">${byline}</p>` : ''}<p class="lede">${lede}</p>${grid}</main>`;
+  return `<main class="col page${cls ? ' ' + cls : ''}" id="main">${kicker ? `<p class="tag"><a href="/paper/">Technical paper</a> · ${kicker}</p>` : ''}<h1>${h1}</h1>${byline ? `<p class="authors">${byline}</p>` : ''}<p class="lede">${lede}</p>${after}${grid}</main>`;
 };
 
 /* ---------- the pages ---------- */
 const outputBlock = (o) => `<div class="out ${o.cls}"><strong>${esc(o.head)}</strong><p>${esc(o.text)}</p>${o.cap ? `<p class="cap">${esc(o.cap)}</p>` : ''}</div>`;
 
-const story = (e, title, said) => `<article class="card" id="ex-${slug(e.name)}"><h3>${title}</h3><p class="what">${said}</p><div class="out ${e.out.cls}"><strong>Assay says</strong><p>${esc(e.out.text.replace(/^[a-z]+(-[a-z]+)+: /, '').replace(/^[a-z]/, (c) => c.toUpperCase()))}</p></div><details><summary>Show the code</summary><pre><code>${esc(e.code)}</code></pre><p class="imp">${esc(`import … from '${importPath(e.sub)}'`)}</p></details></article>`;
+// One square card on the home page takes these in turn. Each has its own drawing.
+const slide = (art, id, title, said, out, more = '') => `<article class="slide" id="ex-${id}"><div class="stage">${ILL[art]}</div><div class="words"><h3>${title}</h3><p class="what">${said}</p>${out}${more}</div></article>`;
+const story = (e, title, said) => slide(slug(e.name), slug(e.name), title, said,
+  `<div class="out ${e.out.cls}"><strong>Assay says</strong><p>${esc(e.out.text.replace(/^[a-z]+(-[a-z]+)+: /, '').replace(/^[a-z]/, (c) => c.toUpperCase()))}</p></div>`,
+  `<details><summary><span class="when-shut">Show the code</span><span class="when-open">Hide the code</span></summary><pre><code>${esc(e.code)}</code></pre><p class="imp">${esc(`import … from '${importPath(e.sub)}'`)}</p></details>`);
 const ex = (n) => EXAMPLES.find((e) => e.name === n);
 const REAL_RUNS = ['Quotes', 'Figures', 'Names', 'Claims', 'References', 'Provenance', 'Sourcelist', 'Attributions', 'Grounding', 'Values'].filter((n) => ex(n)).length;
 const REAL_RUNS_WORD = ({ 7: 'seven', 8: 'eight', 9: 'nine', 10: 'ten', 11: 'eleven', 12: 'twelve' })[REAL_RUNS] ?? String(REAL_RUNS);
@@ -465,19 +484,17 @@ const home = `<main id="main">
 </div>${HERO_DEMO}</div>
 </section>
 <section class="band" id="checks"><div class="col">
-<div class="sec-head"><div><h2>${COUNT_WORD} checks, each for one job</h2>
+<div class="sec-center"><h2>${COUNT_WORD} checks, each for one job</h2>
 <p class="sub">They answer different questions, so each is its own check with its own import. Use the one that fits; they are not meant to run all at once. Each picture loops to show what the check does.</p></div>
-<button type="button" class="pill" id="motion" aria-pressed="false">Pause animations</button></div>
-<div class="checks">
+<div class="slider" data-slider role="group" aria-roledescription="carousel" aria-label="The checks" tabindex="0"><div class="checks">
 ${CHECK_CARDS.map(([key, name, q, text, net]) => `<article class="check" id="check-${key}"><div class="stage">${ILL[key]}</div><div class="words"><span class="name">${name}</span><h3>${q}</h3><p>${text}</p><span class="where ${net ? 'net' : 'local'}">${net}</span></div></article>`).join('\n')}
-</div>
-<p class="actions"><a class="pill" href="/checks/">Every option and message, in the reference</a></p>
+</div></div>
 </div></section>
 <section class="band"><div class="col">
-<h2>Where AI goes wrong</h2>
-<p class="sub">The last ${REAL_RUNS_WORD} are real runs: Assay checked the text described, when this page was built. Open “Show the code” to see the call.</p>
-<div class="cards">
-<article class="card"><h3>A paper that does not exist</h3><p class="what">Asked for sources, AI models write convincing ones: a real author with a title they never wrote, or a link that goes to a different paper. In a test of free models, some citations were invented outright.</p><div class="out plain"><strong>What Assay does</strong><p>It looks each citation up in public records of papers and books, and says found, look again, or not found. If a record service is down, it says it could not look. It never calls that “not found”.</p></div></article>
+<div class="sec-center"><h2>Where AI goes wrong</h2>
+<p class="sub">The last ${REAL_RUNS_WORD} are real runs: Assay checked the text described, when this page was built. Open “Show the code” to see the call.</p></div>
+<div class="deck" data-deck role="group" aria-roledescription="carousel" aria-label="Where AI goes wrong" tabindex="0">
+${slide('citationsMissing', 'citations', 'A paper that does not exist', "Asked for sources, AI models write convincing ones: a real author with a title they never wrote, or a link that goes to a different paper. In a test of free models, some citations were invented outright.", "<div class=\"out plain\"><strong>What Assay does</strong><p>It looks each citation up in public records of papers and books, and says found, look again, or not found. If a record service is down, it says it could not look. It never calls that “not found”.</p></div>")}
 ${story(ex('Quotes'), 'A quote nobody wrote', `You asked for an exact quote from a job posting. The AI wrote “Relocation is available for all staff.” The posting says relocation is for senior staff only.`)}
 ${story(ex('Figures'), 'A number from nowhere', `Your draft says “5,000 beneficiaries”. The brief you gave the AI never mentions that number, but it does mention 40% and three districts.`)}
 ${story(ex('Names'), 'An employer nobody had', `You gave the AI a CV. Its draft says you worked with the Greenfield Foundation and learned to scale at Acme Capital. Neither name is anywhere in the CV, and neither has a number, so a figures check passes them.`)}
@@ -488,8 +505,8 @@ ${story(ex('Sourcelist'), 'A Sources list the model wrote', `The draft ends with
 ${story(ex('Attributions'), 'A CV nobody wrote', `The draft says “According to Dr Obi’s CV, she ran the reserve desk.” Your material never mentions Dr Obi or a CV, and the sentence has no number, so a figures check passes it.`)}
 ${story(ex('Grounding'), 'A number tied to the wrong fact', `The AI says the rate moved to ₦425 and tags the line as coming from a fact that says ₦645.19.`)}
 ${story(ex('Values'), 'The right source, the wrong year', `A draft says Nigerian remittances reached $25 billion in 2023. The World Bank figure for that year is about $19.5 billion.`)}
+<div class="deck-progress" aria-hidden="true"><span class="deck-count"></span><span class="deck-bar"><i></i></span></div>
 </div>
-<p class="actions"><a class="pill" href="/cases/">These are small. Read the cases that cost real money</a></p>
 </div></section>
 <section class="band" id="counter"><div class="col">
 <div class="count-head"><h2>What Assay has caught</h2><p class="live-pill" aria-live="polite"><i class="dot" aria-hidden="true"></i><span id="live-state">Live</span></p></div>
@@ -530,12 +547,6 @@ startSharing(tally);                    // sends the numbers, never text, every 
 <article class="card"><h3>It is honest about its limits</h3><p class="what">It can show that a source exists, not that the source says what the sentence claims. Books and reports are thinly covered, so a real work can come back as not found. <a href="/limits/">Read the limits.</a></p></article>
 </div>
 </div></section>
-<section class="band"><div class="col">
-<h2>Add it to your app in a minute</h2>
-<p class="sub">For developers. It is a small package with no dependencies that runs on Node 20 or later, in browsers and on Cloudflare Workers.</p>
-<pre><code>npm install ${esc(pkg.name)}</code></pre>
-<p class="actions"><a class="pill solid" href="/start/">Get started</a><a class="pill" href="/checks/">Reference</a><a class="pill" href="/paper/">Technical paper</a></p>
-</div></section>
 </main>`;
 
 const checksOverview = readme.split('\n## ')[0];
@@ -552,13 +563,15 @@ const checkSections = CHECKS.map(([n]) => {
   if (n === 'Citations') body += '\n\n### Use\n' + dropSub(section(readme, 'Use'), 'Self-healing');
   return `<h2 id="${slug(n)}">${n}</h2>\n${md(body, { minLevel: 2 })}`;
 }).join('\n');
-const toc = `<ul class="toc">${CHECKS.map(([n]) => `<li><a href="#${slug(n)}">${n}</a></li>`).join('')}</ul>`;
-const checksPage = doc('Reference', `Every check, with its options, statuses and messages. ${COUNT_WORD} separate checks: each compares the text with a different thing, so each has its own entry point.`, `${toc}${md(checksOverview.split('\n').filter((l) => l.startsWith('|')).join('\n'))}${checkSections}`);
+const jump = `<label class="sr" for="jump">Go to a check</label><select id="jump" class="choose"><option value="">Go to a check…</option>${CHECKS.map(([n]) => `<option value="${slug(n)}">${n}</option>`).join('')}</select>`;
+const checksPage = doc('Reference', `Every check, with its options, statuses and messages. ${COUNT_WORD} separate checks: each compares the text with a different thing, so each has its own entry point.`, `<section data-item>${md(checksOverview.split('\n').filter((l) => l.startsWith('|')).join('\n'))}</section>${sectioned(checkSections)}`, '', '', '', { side: false, after: RELEASED + finder('the reference', 'sections', jump) });
 
 const healPage = doc('Self-healing', 'How the citation and value checks keep working when the free sources they rely on do not.', md(readme.split('### Self-healing\n')[1].split('\n## ')[0].trim(), { minLevel: 2 }), 'how it keeps working');
 const limitsPage = doc('What it cannot do', 'Read this before you trust a green tick.', `${md(section(readme, 'What it cannot do').replace(/^Read this before you trust a green tick\.\n*/, ''))}<h2 id="privacy">Privacy</h2>${md(section(readme, 'Privacy'))}`, 'what it cannot do');
 const securityPage = doc('Security', 'Reporting a problem, how the package is published and protected, and what the link checker guarantees.', md(readFileSync(join(root, 'SECURITY.md'), 'utf8')), 'security');
-const changelogPage = doc('Changelog', 'What changed, release by release.', md(readFileSync(join(root, 'CHANGELOG.md'), 'utf8')), 'changelog');
+const changelogHtml = md(readFileSync(join(root, 'CHANGELOG.md'), 'utf8').replace(/^(## \S+) - \d{4}-\d{2}-\d{2}$/gm, '$1'))
+  .replace(/<h2 id="[^"]+">([^<]+)<\/h2>/g, (h, version) => `${h}<p class="dated">${timeTag(RELEASES.find((r) => r.version === version).date)}</p>`);
+const changelogPage = doc('Changelog', 'What changed, release by release.', sectioned(changelogHtml), 'changelog', '', '', { after: finder('the changelog', 'releases') });
 
 
 const startMd = `## 1. Install
@@ -685,7 +698,7 @@ const STUDIES = [
   ['17–33%', 'in tools sold as “hallucination-free”', 'Magesh and colleagues (2025): commercial legal research tools, tested in a preregistered study. Fewer than general chatbots, far from none.', 'https://doi.org/10.1111/jels.12413'],
 ];
 const verdictIcon = { yes: '✓', partly: '≈', no: '✕' };
-const caseEntry = (c) => `<li class="entry" id="${c.id}"><div class="rail"><span class="year">${esc(c.year)}</span><span class="dot" aria-hidden="true"></span></div>
+const caseEntry = (c) => `<li class="entry" id="${c.id}" data-item><div class="rail"><span class="year">${esc(c.year)}</span><span class="dot" aria-hidden="true"></span></div>
 <article class="file"><header class="file-head"><div><p class="tag">${esc(c.kind)} · ${esc(c.when)}</p><h2>${esc(c.title)}</h2><p class="small">${esc(c.where)}</p></div><p class="bignum"><span>${esc(c.stat)}</span><small>${esc(c.statNote)}</small></p></header>
 <div class="file-grid"><div class="file-text"><h3>What happened</h3><p>${esc(c.what)}</p><h3>What it cost</h3><p>${esc(c.cost)}</p><p class="small">${esc(c.note)}</p></div>
 <div class="file-scene"><div class="stage">${ILL[c.scene]}</div><div class="verdict ${c.verdict[0]}"><strong><span aria-hidden="true">${verdictIcon[c.verdict[0]]}</span> Would Assay have caught it? ${esc(c.verdict[1])}.</strong><p>${esc(c.would)}</p></div></div></div>
@@ -693,11 +706,12 @@ const caseEntry = (c) => `<li class="entry" id="${c.id}"><div class="rail"><span
 const casesPage = `<main id="main">
 <section class="col cases-hero"><p class="tag">Documented, sourced, and checked against what Assay can and cannot do</p><h1>When AI made things up</h1>
 <p class="lede">Text written by a chatbot was wrong in a way that cost someone money or standing. Here is what happened in four cases, what each cost, and, honestly, whether Assay would have caught it.</p>
+<p class="dated">Cases last updated ${timeTag(CASES_UPDATED)}.</p>
 <ul class="ledger" aria-label="The costs, as reported">${CASES.map((c) => `<li><a href="#${c.id}"><span class="num">${esc(c.stat)}</span><span class="what">${esc(c.statNote)}</span><span class="who">${esc(c.short)}, ${esc(c.year)}</span></a></li>`).join('')}</ul>
 <p class="note">Written from a court decision, a tribunal decision, published studies and press reports. Figures are as reported there, not a measure of the full harm. This is not legal advice: read the <a href="/disclaimer/">disclaimer</a>. Spotted a mistake? Open an issue on <a href="${GH}">GitHub</a>.</p></section>
-<section class="col"><ol class="timeline">${CASES.map(caseEntry).join('\n')}</ol></section>
+<section class="col">${finder('the cases', 'entries')}<ol class="timeline">${CASES.map(caseEntry).join('\n')}</ol></section>
 <section class="band"><div class="col"><h2>Measured, not just reported</h2><p class="sub">Studies that counted the problem instead of waiting for it to be reported. Each is a rate for particular models, prompts and dates.</p>
-<ul class="stats">${STUDIES.map(([n, l, d, u]) => `<li><span class="num">${esc(n)}</span><strong>${esc(l)}</strong><p>${esc(d)}</p><a href="${u}">Read the study</a></li>`).join('')}</ul>
+<ul class="stats">${STUDIES.map(([n, l, d, u]) => `<li data-item><span class="num">${esc(n)}</span><strong>${esc(l)}</strong><p>${esc(d)}</p><a href="${u}">Read the study</a></li>`).join('')}</ul>
 <p class="sub">Courts are keeping count too. Damien Charlotin maintains a public database of court decisions in which a judge addressed AI-generated content, mostly invented citations; press coverage in mid-2026 put it above 1,600 entries. It lists only what was caught and reported, so it is a floor. <a href="https://www.damiencharlotin.com/hallucinations/">See the database</a>.</p></div></section>
 <section class="band"><div class="col"><h2>What the cases have in common</h2>
 <ol class="three"><li><strong>The text looked finished.</strong><p>Fluent, formatted, confident. Nothing in it said “unchecked”.</p></li><li><strong>The facts were checkable.</strong><p>A citation exists or it does not. A refund policy is written down. A quotation is in the document or it is not.</p></li><li><strong>Nobody checked, or someone checked and kept going.</strong><p>No tool replaces the person who decides. Assay’s job is to put the unchecked things in front of that person, in plain words, before the filing, the report or the launch.</p></li></ol>
@@ -709,6 +723,7 @@ const field = (id, label, value, rows = 4) => `<div><label for="${id}">${label}<
 const tryPage = `<main class="col page" id="main"><h1>Try the offline checks</h1>
 <p class="lede">These run in your browser, with the same code as the package. Nothing you type leaves this page: its security policy does not allow it to make a request at all.</p>
 <p class="caught" id="caught" hidden><span>Fake or unsupported things caught here, on this device: <strong id="caught-n">0</strong></span><button type="button" class="linkbtn" id="caught-reset">Reset</button><small>Counted when you finish editing a box. Kept in this browser only and never sent anywhere: this page cannot make a request.</small></p>
+<div class="picker"><label for="pick">Choose a check</label><select id="pick"><option value="t-quotes">Quotes: is this quote really in the source?</option><option value="t-figures">Figures: did I make up a number?</option><option value="t-grounding">Grounding: does every number trace to an approved fact?</option></select></div>
 <div class="tools" id="tools">
 ${tool('t-quotes', 'Quotes', 'Is each quote really in the source text? One quote per line.', field('q-source', 'Source text', posting, 4) + field('q-quotes', 'Quotes to check', 'We offer visa sponsorship for this role\nRelocation is available for all staff', 3))}
 ${tool('t-figures', 'Figures', 'Does every number in the draft appear in the materials you supplied?', field('f-draft', 'Draft', draftF, 3) + field('f-materials', 'Your materials', materialsF, 3))}
@@ -757,7 +772,7 @@ const evidTable = `<div class="table-wrap wide"><table><thead><tr><th>Check</th>
 const tierTable = `<div class="table-wrap"><table><thead><tr><th>Tier</th><th>What it is</th><th>May it carry a claim?</th></tr></thead><tbody><tr><td><strong>0</strong></td><td>Your own first-party data</td><td>Yes</td></tr><tr><td><strong>1</strong></td><td>An authority within its mandate</td><td>Yes</td></tr><tr><td><strong>2</strong></td><td>A specialist</td><td>Yes</td></tr><tr><td><strong>3</strong></td><td>The press</td><td>Yes, but a loss estimate, a causal or legal claim needs a tier-2 source or better</td></tr><tr><td><strong>4</strong></td><td>An aggregator: it points to a source and is never one</td><td>Never alone</td></tr></tbody></table></div>`;
 const bucketTable = `<div class="table-wrap"><table><thead><tr><th>Bucket</th><th>Means</th></tr></thead><tbody><tr><td><strong>ok</strong></td><td>Nothing was found against it, by the evidence this check accepts.</td></tr><tr><td><strong>check</strong></td><td>Look at it: the evidence is partial, ambiguous, or could not be gathered. This includes every “could not look”.</td></tr><tr><td><strong>failed</strong></td><td>The evidence this check accepts contradicts it, or is missing where it should exist. Do not rely on it.</td></tr><tr><td><strong>skip</strong></td><td>Not checked, and nothing is implied.</td></tr></tbody></table></div>`;
 const EVID_CITE = 'Olorunfemi, O., & Olusegun, P. (2026). Assay: Checking AI-written text against evidence, one question at a time (Technical report, version 1.0). Extrafemi Research. https://assay.extrafemi.com/paper/';
-const evidencePage = doc('What counts as evidence', 'A verdict is only as good as what the text was compared with. This page says exactly what Assay counts as evidence, why, and which sources it uses, so that anyone can disagree with a verdict by opening the same record.', `
+const evidencePage = doc('What counts as evidence', 'A verdict is only as good as what the text was compared with. This page says exactly what Assay counts as evidence, why, and which sources it uses, so that anyone can disagree with a verdict by opening the same record.', sectioned(`
 ${md(`## 1. Why this page exists
 
 A tool that says "verified" without saying *against what* is asking to be trusted blindly. Assay does not ask for that. Every verdict names the comparison it made, and this page is the definition behind those words.`)}
@@ -828,7 +843,7 @@ Assay is free and open source under the MIT licence. To cite the method:`)}
 ${md(`## 11. Corrections
 
 If a source is described wrongly, a limit is missing, or a definition here does not match what Assay does, open an issue on [GitHub](${GH}). This page is generated in part from the code: the self-test works in section 4 are read from the sources themselves.`)}
-`);
+`), '', '', '', { after: RELEASED + finder('this page', 'sections') });
 
 /* ---------- the disclaimer ---------- */
 const disclaimerPage = doc('Disclaimer', 'Please read this before you rely on anything on this site or in Assay. Last updated 4 November 2026.', md(`## Not advice
@@ -881,21 +896,21 @@ const put = (path, html) => {
   mkdirSync(dirname(file), { recursive: true });
   writeFileSync(file, html);
 };
-put('', page({ path: '/', key: 'home', title: 'Assay: catch what AI made up', desc: 'Finds invented citations, quotes that are not in the source, and numbers nobody gave the AI. Free, open source, and the checks on your own text run in your browser.', body: home, scripts: `\n<script src="/anim.js?v=${V8}" defer></script>\n<script src="/counter.js?v=${V8}" defer></script>` }));
+put('', page({ path: '/', key: 'home', title: 'Assay: catch what AI made up', desc: 'Finds invented citations, quotes that are not in the source, and numbers nobody gave the AI. Free, open source, and the checks on your own text run in your browser.', body: home, scripts: `\n<script src="/anim.js?v=${V8}" defer></script>\n<script src="/counter.js?v=${V8}" defer></script>\n<script src="/slides.js?v=${V8}" defer></script>` }));
 put('start', page({ path: '/start/', key: 'start', title: 'Get started · Assay', desc: 'Install Assay and run the check that fits: citations, quotes, figures, the source gate or grounding.', body: startPage }));
 put('paper', page({ path: '/paper/', key: 'paper', title: 'Technical paper · Assay', desc: 'How Assay works, how it fails and where it stops: design, self-healing, limits, security and changelog.', body: paperPage }));
-put('evidence', page({ path: '/evidence/', key: 'evidence', title: 'What counts as evidence · Assay', desc: 'What Assay counts as evidence, why, and which sources it uses, check by check, with the self-tests and limits of each source.', body: evidencePage }));
+put('evidence', page({ path: '/evidence/', key: 'evidence', title: 'What counts as evidence · Assay', desc: 'What Assay counts as evidence, why, and which sources it uses, check by check, with the self-tests and limits of each source.', body: evidencePage, scripts: `\n<script src="/search.js?v=${V8}" defer></script>` }));
 put('disclaimer', page({ path: '/disclaimer/', key: 'disclaimer', title: 'Disclaimer · Assay', desc: 'Limits of Assay and this site: not advice, results can be wrong, no warranty, third-party data, and how to report a correction.', body: disclaimerPage }));
-put('checks', page({ path: '/checks/', key: 'checks', title: 'Reference · Assay', desc: 'Citations, quotes, figures, the source-tier gate, grounding, values and links: what each compares the text with, every option and every status.', body: checksPage }));
-put('cases', page({ path: '/cases/', key: 'cases', title: 'When AI made things up · Assay', desc: 'Documented cases where AI-written text was wrong and cost real money or standing, and whether Assay would have caught each one.', body: casesPage }));
+put('checks', page({ path: '/checks/', key: 'checks', title: 'Reference · Assay', desc: 'Citations, quotes, figures, the source-tier gate, grounding, values and links: what each compares the text with, every option and every status.', body: checksPage, scripts: `\n<script src="/search.js?v=${V8}" defer></script>` }));
+put('cases', page({ path: '/cases/', key: 'cases', title: 'When AI made things up · Assay', desc: 'Documented cases where AI-written text was wrong and cost real money or standing, and whether Assay would have caught each one.', body: casesPage, scripts: `\n<script src="/search.js?v=${V8}" defer></script>` }));
 put('try', page({ path: '/try/', key: 'try', title: 'Try it · Assay', desc: 'Run the offline checks (quotes, figures, grounding) in your browser. Nothing leaves the page.', body: tryPage, scripts: `\n<script type="module" src="/demo.js?v=${V8}"></script>` }));
 put('self-healing', page({ path: '/self-healing/', key: 'heal', title: 'Self-healing · Assay', desc: 'How Assay keeps checking when its free sources throttle, change shape or go down, without turning an outage into an accusation.', body: healPage }));
 put('limits', page({ path: '/limits/', key: 'limits', title: 'What it cannot do · Assay', desc: 'Where Assay falls short: it proves a source exists, not that it says what the sentence claims.', body: limitsPage }));
 put('security', page({ path: '/security/', key: 'security', title: 'Security · Assay', desc: 'How Assay is published and protected, and what its link checker guarantees against server-side request forgery.', body: securityPage }));
-put('changelog', page({ path: '/changelog/', key: 'changelog', title: 'Changelog · Assay', desc: 'What changed in each Assay release.', body: changelogPage }));
+put('changelog', page({ path: '/changelog/', key: 'changelog', title: 'Changelog · Assay', desc: 'What changed in each Assay release.', body: changelogPage, scripts: `\n<script src="/search.js?v=${V8}" defer></script>` }));
 put('404', page({ path: '404', key: '', title: 'Not found · Assay', desc: 'Page not found.', body: notFound, noindex: true }));
 
-for (const f of ['theme.js', 'menu.js', 'demo.js', 'anim.js', 'counter.js', 'favicon.svg', 'extrafemi-labs-lockup-light.png', 'extrafemi-labs-lockup-dark.png', '_headers', 'robots.txt', 'assay-share-card-1200x630.png']) copyFileSync(join(src, f), join(out, f));
+for (const f of ['theme.js', 'menu.js', 'demo.js', 'anim.js', 'counter.js', 'motion.js', 'slides.js', 'search.js', 'favicon.svg', 'extrafemi-labs-lockup-light.png', 'extrafemi-labs-lockup-dark.png', '_headers', 'robots.txt', 'assay-share-card-1200x630.png']) copyFileSync(join(src, f), join(out, f));
 writeFileSync(join(out, 'style.css'), readFileSync(join(src, 'style.css'), 'utf8') + '\n' + animCss);
 cpSync(join(src, 'fonts'), join(out, 'fonts'), { recursive: true });
 
